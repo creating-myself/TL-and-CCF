@@ -138,16 +138,16 @@ tr.sym td{background:var(--symbg)}
     <thead><tr><th>No</th><th>項目</th><th>時刻</th><th id="elh" style="text-align:right">通報から</th><th></th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。CCFは「CCF」タブで測定・取り込みできます。除細動・アドレナリン投与・CPA・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。CCFは画面下の帯（記録タブ）か「CCF」タブで測定できます。測定終了・送受信はCCFタブで。除細動・アドレナリン投与・CPA・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
   <p class="note" id="ver"></p>
 </main>
 
 <style>
 #ccf{max-width:640px;margin:0 auto;padding:10px 8px 120px}
-.cbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:min(44vh,340px);border:0;border-radius:16px;background:var(--main);color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.cbig #cst{font-size:30px;font-weight:800}
-.cbig #ctm{font-size:58px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;min-height:1.1em}
-.cbig #csub{font-size:15px;opacity:.92}
+.cbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:min(22vh,170px);border:0;border-radius:16px;background:var(--main);color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.cbig #cst{font-size:22px;font-weight:800}
+.cbig #ctm{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;min-height:1.1em}
+.cbig #csub{font-size:13px;opacity:.92}
 .cbig[data-st=on]{background:#2e7d32}
 .cbig[data-st=off]{background:#ef8f00}
 .cbig[data-st=off].warn{background:#d32f2f}
@@ -199,9 +199,16 @@ td.ctx{font-size:13px;line-height:1.3}
 .bar button{flex:1;min-height:48px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600}
 .bar #xl{background:#1d6f42;color:#fff;border:0;flex:1.4}
 .bar #clr.arm{background:#f5b400;color:#000;border:0}
+#qccf{display:none;width:100%;max-width:640px;margin:0 auto 8px;min-height:52px;border:0;border-radius:10px;background:var(--main);color:#fff;font-weight:700;padding:0 14px;justify-content:space-between;align-items:center;gap:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body[data-v=rec] #qccf{display:flex}
+body[data-v=rec] main#rec{padding-bottom:190px}
+#qccf span{font-size:17px}#qccf b{font-size:22px;font-variant-numeric:tabular-nums}#qccf small{font-size:12px;font-weight:500;opacity:.9}
+#qccf[data-st=on]{background:#2e7d32}#qccf[data-st=off]{background:#ef8f00}#qccf[data-st=off].warn{background:#d32f2f}
+#qccf[data-st=end],#qccf[data-st=imp]{background:var(--done);color:var(--sub)}
 #msg{max-width:640px;margin:0 auto 6px;font-size:13px;text-align:center;color:var(--sub);min-height:1.2em}
 </style>
 <div class="bar">
+  <button id="qccf" data-st="idle" aria-label="CCF測定"><span id="qst">CCF 測定開始</span><b id="qtm"></b><small id="qcv">胸骨圧迫と同時にタップ</small></button>
   <div id="msg"></div>
   <div>
     <button id="undo">元に戻す</button>
@@ -403,6 +410,7 @@ function ccfState(){const c=S.ccf;if(!c||!c.ev||!c.ev.length)return 'idle';if(c.
 function renderCCF(){
   const st=ccfState(),b=$('cbtn'),C=ccfCalc();
   b.dataset.st=st;b.disabled=st==='imp'||st==='end';
+  const q=$('qccf');q.dataset.st=st;q.disabled=b.disabled;
   $('cend').disabled=!(st==='on'||st==='off');
   let P=C?C.pauses.slice():[];if(C&&st==='off')P.pop();
   P=P.map((p,i)=>Object.assign({i:i+1},p)).reverse();
@@ -420,11 +428,16 @@ function ccfLive(){
   if(st==='on'||st==='off'){const d=(Date.now()-C.since)/1000;a=st==='on'?['圧迫中',fmtS(d),'中断したらタップ']:['中断中',Math.floor(d)+'秒','再開したらタップ'];b.classList.toggle('warn',st==='off'&&d>=10)}
   else b.classList.remove('warn');
   $('cst').textContent=a[0];$('ctm').textContent=a[1];$('csub').textContent=a[2];
+  const q=$('qccf');q.classList.toggle('warn',b.classList.contains('warn'));
+  $('qst').textContent={idle:'CCF 測定開始',on:'圧迫中',off:'中断中',end:'CCF 測定終了',imp:'CCF 取り込み済み'}[st];
+  $('qtm').textContent=a[1];
+  $('qcv').textContent=st==='idle'?'胸骨圧迫と同時にタップ':(st==='on'?'中断でタップ・':(st==='off'?'再開でタップ・':''))+'CCF '+pct(C&&C.ccf);
   $('cv').textContent=pct(C&&C.ccf);$('cv').style.color=C&&C.ccf!=null?ccol(C.ccf):'';
   $('ctot').textContent=C?fmtS(C.B-C.A):'0:00';$('cn').textContent=C?C.pauses.length:0;$('cmax').textContent=C&&C.maxP?Math.round(C.maxP)+'秒':'-';
 }
-setInterval(()=>{if(document.body.dataset.v==='ccf')ccfLive()},250);
-$('cbtn').addEventListener('click',()=>{
+setInterval(()=>{const v=document.body.dataset.v;if(v==='ccf'||v==='rec')ccfLive()},250);
+$('cbtn').addEventListener('click',ccfTap);$('qccf').addEventListener('click',ccfTap);
+function ccfTap(){
   const st=ccfState(),now=Date.now();
   if(st==='imp'||st==='end')return;
   if(now-cLast<400)return;cLast=now;
@@ -433,7 +446,7 @@ $('cbtn').addEventListener('click',()=>{
   const on=st!=='on';S.ccf.ev.push({t:now,on});save();renderCCF();
   if(navigator.vibrate)navigator.vibrate(on?40:[30,60,30]);
   msg(st==='idle'?'CCF測定を開始しました '+clkMs(now):(on?'圧迫再開 ':'中断 ')+clkMs(now));
-});
+}
 $('cend').addEventListener('click',()=>{
   const b=$('cend');
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に終了?';cEndArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='測定終了'},3000);return}
@@ -672,7 +685,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v7';
+const APP_VERSION='v9';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
