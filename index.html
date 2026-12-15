@@ -219,8 +219,13 @@ td.ctx{font-size:13px;line-height:1.3}
 
 <style>
 #vid{max-width:640px;margin:0 auto;padding:10px 8px 140px}
-.vbox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:40vh;width:100%}
-.vbox video{width:100%;height:100%;object-fit:contain;display:block}
+.vbox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;width:100%}
+.vbox.port{aspect-ratio:9/16;width:auto;height:min(52vh,560px);margin:0 auto}
+.vbox canvas{width:100%;height:100%;object-fit:contain;display:block}
+.vbox video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+.vori{display:flex;gap:6px;margin:8px 0}.vori button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:700}
+.vori button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}.vori button:disabled{opacity:.45}
+#vcamname{font-size:12px;color:var(--sub);margin:2px 4px 0}
 .vbox .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:15px;text-align:center;padding:10px}
 #vbadge{position:absolute;left:10px;top:10px;background:#d32f2f;color:#fff;font-weight:800;border-radius:6px;padding:2px 8px;display:none;font-variant-numeric:tabular-nums}
 .vbig{width:100%;min-height:64px;margin-top:8px;border:0;border-radius:12px;background:#d32f2f;color:#fff;font-size:20px;font-weight:800;touch-action:manipulation}
@@ -233,12 +238,15 @@ td.ctx{font-size:13px;line-height:1.3}
 </style>
 <main id="vid" role="tabpanel">
   <h2>録画（この端末のカメラとマイク）</h2>
-  <div class="vbox"><video id="vpv" muted playsinline autoplay></video><div class="off" id="voff">「カメラを起動」を押すと映像が出ます</div><div id="vbadge"></div></div>
+  <div class="vori" role="group" aria-label="動画の向き"><button id="vo-land" data-o="land">横で撮る（16:9）</button><button id="vo-port" data-o="port">縦で撮る（9:16）</button></div>
+  <div class="vbox" id="vbox"><video id="vpv" muted playsinline autoplay></video><canvas id="vcv" width="1280" height="720"></canvas><div class="off" id="voff">「カメラを起動」を押すと映像が出ます</div><div id="vbadge"></div></div>
+  <p id="vcamname"></p>
   <div class="crow"><button id="vcam">カメラを起動</button><button id="vflip">前後カメラ切替</button></div>
   <button id="vrec" class="vbig">● 録画開始</button>
   <p class="note" id="vinfo"></p>
   <h2>この端末の録画</h2>
   <div id="vlist"></div>
+  <p class="note">「横で撮る」ときは端末を横向きに持ってください。端末の向きと選んだ向きが違うと、映像は小さく収まり左右（上下）が黒くなります。画面右下に時刻が入ります（タイムラインと合わせるときの目印）。</p>
   <p class="note">録画中は画面をつけたまま、このアプリを開いたままにしてください。画面ロックや他のアプリへの切り替えで録画は自動で止まります（そこまでの映像は残ります）。</p>
   <p class="note">録画が終わったら「保存・送る」で端末に保存するか、AirDrop・Quick Share などでタイムラインの端末へ送ってください。受け取った端末の「表」タブで「動画を開いて重ねる」を押すと、タイムラインと時刻を合わせて見返せます。ファイル名に録画開始の時刻が入っているので、名前は変えないでください。</p>
   <p class="note">動画は1分あたり約10MBです。撮影・保存・削除は所属の規程に従ってください。</p>
@@ -561,7 +569,8 @@ $('cfile').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
 $('cpaste').addEventListener('click',()=>{const v=$('ctxt').value;if(!v.trim()){msg('コードを貼り付けてください');return}ccfImport(v);$('ctxt').value=''});
 
 // ---- 録画（録画専用端末） ----
-let G=null,vStream=null,vRec=null,vCurRec=null,vFacing='environment',vArm=0,vFile=null,vURL='';
+let G=null,vStream=null,vRec=null,vCurRec=null,vFacing='environment',vDevId=null,vArm=0,vFile=null,vURL='',vDraw=false,vCapTracks=[];
+let vOri='land';try{vOri=localStorage.getItem(K+'-vori')==='port'?'port':'land'}catch(e){}
 const mb=n=>n>=1e9?(n/1e9).toFixed(2)+'GB':(n<1e7?(n/1e6).toFixed(1):Math.round(n/1e6))+'MB';
 const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let vdbP=null;
@@ -581,23 +590,56 @@ function pickMime(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)ret
 async function camOn(){
   if(vStream)return true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('この端末のブラウザではカメラを使えません');return false}
-  try{vStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:vFacing,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:{echoCancellation:true,noiseSuppression:true}})}
-  catch(e){vStream=null;msg('カメラ・マイクを使えません。ブラウザの設定でカメラとマイクを許可してください');renderVid();return false}
-  $('vpv').srcObject=vStream;vStream.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(vRec)recStop('カメラが止まったため録画を終了しました')}));
+  const vc=Object.assign(vDevId?{deviceId:{exact:vDevId}}:{facingMode:vFacing},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}});
+  try{vStream=await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){if(vDevId){vDevId=null;return camOn()}vStream=null;msg('カメラ・マイクを使えません。ブラウザの設定でカメラとマイクを許可してください');renderVid();return false}
+  $('vpv').srcObject=vStream;$('vpv').play().catch(()=>{});if(!vDraw){vDraw=true;requestAnimationFrame(vDrawLoop)}
+  const vt=vStream.getVideoTracks()[0];$('vcamname').textContent=vt&&vt.label?'使用中のカメラ：'+vt.label:'';
+  vStream.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(vRec)recStop('カメラが止まったため録画を終了しました')}));
   renderVid();return true;
+}
+const vDims=()=>vOri==='port'?[720,1280]:[1280,720];
+function vDrawLoop(){
+  if(!vStream){vDraw=false;return}
+  const c=$('vcv'),[W,H]=vDims(),v=$('vpv');if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(v.videoWidth){const k=Math.min(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;g.drawImage(v,(W-w)/2,(H-h)/2,w,h)}
+  const d=new Date(),t=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  g.font='bold 30px sans-serif';const tw=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(W-tw-28,H-52,tw+20,42);g.fillStyle='#fff';g.fillText(t,W-tw-18,H-20);
+  requestAnimationFrame(vDrawLoop);
+}
+function setOri(o){if(vRec)return;vOri=o;try{localStorage.setItem(K+'-vori',o)}catch(e){}renderVid()}
+$('vo-land').addEventListener('click',()=>setOri('land'));$('vo-port').addEventListener('click',()=>setOri('port'));
+const camList=async()=>(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!/(^|[^a-z])ir([^a-z]|$)|赤外線|infrared/i.test(d.label));
+async function flipCam(){
+  if(vRec)return;
+  const t=vStream&&vStream.getVideoTracks()[0],prev=t?t.getSettings().deviceId:null;
+  if(!vDevId){
+    vFacing=vFacing==='environment'?'user':'environment';camOff();await camOn();
+    const n=vStream&&vStream.getVideoTracks()[0],now=n?n.getSettings().deviceId:null;
+    if(!prev||now!==prev)return;
+  }
+  // 前後の指定が効かない端末（Windowsなど）：カメラを順番に切り替える
+  let cams=[];try{cams=await camList()}catch(e){}
+  if(cams.length<2){msg('この端末ではほかのカメラが見つかりません');return}
+  const cur=(vStream&&vStream.getVideoTracks()[0].getSettings().deviceId)||prev,i=cams.findIndex(c=>c.deviceId===cur);
+  vDevId=cams[(i+1)%cams.length].deviceId;camOff();await camOn();
 }
 function camOff(){if(vRec)return;if(vStream){vStream.getTracks().forEach(t=>t.stop());vStream=null;$('vpv').srcObject=null}renderVid()}
 async function recStart(){
   if(!window.MediaRecorder){msg('この端末のブラウザは録画に対応していません');return}
   if(!await camOn())return;
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  const c=$('vcv'),[W,H]=vDims();if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  let src=vStream;
+  if(c.captureStream){const cs=c.captureStream(30);vCapTracks=cs.getVideoTracks();src=new MediaStream([...vCapTracks,...vStream.getAudioTracks()])}
   const mime=pickMime();let r;
-  try{r=new MediaRecorder(vStream,Object.assign(mime?{mimeType:mime}:{},{videoBitsPerSecond:1200000,audioBitsPerSecond:64000}))}catch(e){try{r=new MediaRecorder(vStream)}catch(e2){msg('録画を開始できませんでした');return}}
-  const cur={id:'r'+Date.now(),start:Date.now(),end:0,mime:r.mimeType||mime||'video/mp4',size:0,no:S.no||'',done:false};let i=0,q=Promise.resolve();
+  try{r=new MediaRecorder(src,Object.assign(mime?{mimeType:mime}:{},{videoBitsPerSecond:1200000,audioBitsPerSecond:64000}))}catch(e){try{r=new MediaRecorder(src)}catch(e2){msg('録画を開始できませんでした');return}}
+  const cur={id:'r'+Date.now(),start:Date.now(),end:0,mime:r.mimeType||mime||'video/mp4',size:0,no:S.no||'',done:false,ori:vOri};let i=0,q=Promise.resolve();
   vCurRec=cur;
   r.ondataavailable=e=>{if(!e.data||!e.data.size)return;cur.size+=e.data.size;const k=i++,b=e.data;q=q.then(()=>chunkAdd(cur.id,k,b)).then(()=>recPut(cur)).catch(()=>msg('保存できませんでした。端末の空き容量を確認してください'))};
   r.onstart=()=>{cur.start=Date.now();q=q.then(()=>recPut(cur));renderVid()};
-  r.onstop=()=>{cur.end=Date.now();cur.done=true;q=q.then(()=>recPut(cur)).then(()=>vListRender());vRec=null;vCurRec=null;wake();renderVid();if(document.body.dataset.v!=='vid')camOff()};
+  r.onstop=()=>{vCapTracks.forEach(t=>t.stop());vCapTracks=[];cur.end=Date.now();cur.done=true;q=q.then(()=>recPut(cur)).then(()=>vListRender());vRec=null;vCurRec=null;wake();renderVid();if(document.body.dataset.v!=='vid')camOff()};
   r.onerror=()=>{msg('録画中にエラーが起きました');try{r.stop()}catch(e){}};
   vRec=r;r.start(4000);wake();renderVid();msg('録画を開始しました');
 }
@@ -613,6 +655,8 @@ async function renderVid(){
   const b=$('vrec');b.classList.toggle('on',!!vRec);if(!vRec&&!b.classList.contains('arm'))b.textContent='● 録画開始';
   $('vbadge').style.display=vRec?'block':'none';$('voff').style.display=vStream?'none':'flex';
   $('vcam').textContent=vStream?'カメラを止める':'カメラを起動';$('vcam').disabled=$('vflip').disabled=!!vRec;
+  ['land','port'].forEach(o=>{const x=$('vo-'+o);x.setAttribute('aria-pressed',vOri===o);x.disabled=!!vRec});$('vbox').classList.toggle('port',vOri==='port');
+  if(!vStream)$('vcamname').textContent='';
   let t=vRec?'録画中は画面を消さないでください。':'';
   try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e.quota)t+=(t?'　':'')+'保存できる容量の目安：残り '+mb(Math.max(0,e.quota-e.usage))+'（約'+Math.floor(Math.max(0,e.quota-e.usage)/1e7)+'分）'}}catch(e){}
   $('vinfo').textContent=t;
@@ -620,10 +664,10 @@ async function renderVid(){
 async function vListRender(){
   let L=[];try{L=await recList()}catch(e){$('vlist').innerHTML='<p class="empty">録画の保存領域を開けませんでした</p>';return}
   L=L.filter(r=>!vCurRec||r.id!==vCurRec.id);
-  $('vlist').innerHTML=L.length?L.map(r=>'<div class="vitem"><div><b>'+clkMs(r.start)+'〜'+(r.end?clkMs(r.end):'（途中で中断）')+'</b>　'+dayMs(r.start)+'<br><small>'+(r.end?fmtS((r.end-r.start)/1000)+'　':'')+mb(r.size)+(r.no?'　事案 '+esc(r.no):'')+'</small></div><button data-a="send" data-id="'+r.id+'">保存・送る</button><button data-a="del" data-id="'+r.id+'">削除</button></div>').join(''):'<p class="empty">この端末の録画はありません</p>';
+  $('vlist').innerHTML=L.length?L.map(r=>'<div class="vitem"><div><b>'+clkMs(r.start)+'〜'+(r.end?clkMs(r.end):'（途中で中断）')+'</b>　'+dayMs(r.start)+'<br><small>'+(r.ori==='port'?'縦　':(r.ori?'横　':''))+(r.end?fmtS((r.end-r.start)/1000)+'　':'')+mb(r.size)+(r.no?'　事案 '+esc(r.no):'')+'</small></div><button data-a="send" data-id="'+r.id+'">保存・送る</button><button data-a="del" data-id="'+r.id+'">削除</button></div>').join(''):'<p class="empty">この端末の録画はありません</p>';
 }
 $('vcam').addEventListener('click',()=>{vStream?camOff():camOn()});
-$('vflip').addEventListener('click',async()=>{if(vRec)return;vFacing=vFacing==='environment'?'user':'environment';const was=!!vStream;camOff();if(was||true)await camOn()});
+$('vflip').addEventListener('click',flipCam);
 $('vrec').addEventListener('click',()=>{
   const b=$('vrec');
   if(!vRec){recStart();return}
@@ -888,7 +932,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v13';
+const APP_VERSION='v14';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
