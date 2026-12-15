@@ -148,6 +148,7 @@ tr.sym td{background:var(--symbg)}
 .cbig #cst{font-size:22px;font-weight:800}
 .cbig #ctm{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;min-height:1.1em}
 .cbig #csub{font-size:13px;opacity:.92}
+.cbig[data-st=idle],#qccf[data-st=idle]{background:var(--bg);color:light-dark(#2e7d32,#7cd17f);border:3px solid light-dark(#2e7d32,#5cb860)}
 .cbig[data-st=on]{background:#2e7d32}
 .cbig[data-st=off]{background:#ef8f00}
 .cbig[data-st=off].warn{background:#d32f2f}
@@ -293,7 +294,7 @@ function render(){
 const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','消防隊接触':'#2258b4','救急隊接触':'#1a4ea6','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
 const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500',sym:'#7b3fb5'};
-const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
+const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊接触','アドレナリン投与','救急隊接触→アドレナリン1回目'],['救急隊接触','搬出開始','救急隊接触→搬出開始'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
 const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','消防隊接触':'消防接触','救急隊接触':'救急接触','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
 const SN=n=>SHORT[n]||n;
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
@@ -685,7 +686,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v9';
+const APP_VERSION='v11';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
