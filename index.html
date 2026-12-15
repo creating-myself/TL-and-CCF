@@ -200,16 +200,19 @@ td.ctx{font-size:13px;line-height:1.3}
 .bar button{flex:1;min-height:48px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600}
 .bar #xl{background:#1d6f42;color:#fff;border:0;flex:1.4}
 .bar #clr.arm{background:#f5b400;color:#000;border:0}
-#qccf{display:none;width:100%;max-width:640px;margin:0 auto 8px;min-height:52px;border:0;border-radius:10px;background:var(--main);color:#fff;font-weight:700;padding:0 14px;justify-content:space-between;align-items:center;gap:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-body[data-v=rec] #qccf{display:flex}
+#qrow{display:none;gap:8px;max-width:640px;margin:0 auto 8px}
+#qend{flex:none;width:86px;min-height:52px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:14px;line-height:1.2}
+#qend.arm{background:#f5b400;color:#000;border-color:#f5b400}#qend:disabled{opacity:.35}
+#qccf{display:flex;flex:1;min-height:52px;border:0;border-radius:10px;background:var(--main);color:#fff;font-weight:700;padding:0 14px;justify-content:space-between;align-items:center;gap:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body[data-v=rec] #qrow{display:flex}
 body[data-v=rec] main#rec{padding-bottom:190px}
-#qccf span{font-size:17px}#qccf b{font-size:22px;font-variant-numeric:tabular-nums}#qccf small{font-size:12px;font-weight:500;opacity:.9}
+#qccf span,#qccf b{white-space:nowrap;flex:none}#qccf small{text-align:right;line-height:1.25}#qccf span{font-size:17px}#qccf b{font-size:22px;font-variant-numeric:tabular-nums}#qccf small{font-size:12px;font-weight:500;opacity:.9}
 #qccf[data-st=on]{background:#2e7d32}#qccf[data-st=off]{background:#ef8f00}#qccf[data-st=off].warn{background:#d32f2f}
 #qccf[data-st=end],#qccf[data-st=imp]{background:var(--done);color:var(--sub)}
 #msg{max-width:640px;margin:0 auto 6px;font-size:13px;text-align:center;color:var(--sub);min-height:1.2em}
 </style>
 <div class="bar">
-  <button id="qccf" data-st="idle" aria-label="CCF測定"><span id="qst">CCF 測定開始</span><b id="qtm"></b><small id="qcv">胸骨圧迫と同時にタップ</small></button>
+  <div id="qrow"><button id="qccf" data-st="idle" aria-label="CCF測定"><span id="qst">CCF 測定開始</span><b id="qtm"></b><small id="qcv">胸骨圧迫と同時にタップ</small></button><button id="qend">CCF<br>測定終了</button></div>
   <div id="msg"></div>
   <div>
     <button id="undo">元に戻す</button>
@@ -412,7 +415,7 @@ function renderCCF(){
   const st=ccfState(),b=$('cbtn'),C=ccfCalc();
   b.dataset.st=st;b.disabled=st==='imp'||st==='end';
   const q=$('qccf');q.dataset.st=st;q.disabled=b.disabled;
-  $('cend').disabled=!(st==='on'||st==='off');
+  $('cend').disabled=$('qend').disabled=!(st==='on'||st==='off');
   let P=C?C.pauses.slice():[];if(C&&st==='off')P.pop();
   P=P.map((p,i)=>Object.assign({i:i+1},p)).reverse();
   $('cpl').innerHTML=P.length?P.map(p=>'<tr class="'+(p.d>=10?'p10':'')+'"><td class="n">'+p.i+'</td><td>'+clk(p.a)+'</td><td class="el">'+secTxt(p.d)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">中断はまだありません</td></tr>';
@@ -432,7 +435,7 @@ function ccfLive(){
   const q=$('qccf');q.classList.toggle('warn',b.classList.contains('warn'));
   $('qst').textContent={idle:'CCF 測定開始',on:'圧迫中',off:'中断中',end:'CCF 測定終了',imp:'CCF 取り込み済み'}[st];
   $('qtm').textContent=a[1];
-  $('qcv').textContent=st==='idle'?'胸骨圧迫と同時にタップ':(st==='on'?'中断でタップ・':(st==='off'?'再開でタップ・':''))+'CCF '+pct(C&&C.ccf);
+  $('qcv').textContent=st==='idle'?'胸骨圧迫と同時にタップ':'CCF '+pct(C&&C.ccf);
   $('cv').textContent=pct(C&&C.ccf);$('cv').style.color=C&&C.ccf!=null?ccol(C.ccf):'';
   $('ctot').textContent=C?fmtS(C.B-C.A):'0:00';$('cn').textContent=C?C.pauses.length:0;$('cmax').textContent=C&&C.maxP?Math.round(C.maxP)+'秒':'-';
 }
@@ -448,13 +451,15 @@ function ccfTap(){
   if(navigator.vibrate)navigator.vibrate(on?40:[30,60,30]);
   msg(st==='idle'?'CCF測定を開始しました '+clkMs(now):(on?'圧迫再開 ':'中断 ')+clkMs(now));
 }
-$('cend').addEventListener('click',()=>{
-  const b=$('cend');
-  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に終了?';cEndArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='測定終了'},3000);return}
-  clearTimeout(cEndArm);b.classList.remove('arm');b.textContent='測定終了';
+const END_LBL={cend:'測定終了',qend:'CCF<br>測定終了'};
+function ccfEnd(e){
+  const b=e.currentTarget,id=b.id;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML='本当に<br>終了?';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('arm');b.innerHTML=END_LBL[id]},3000);return}
+  clearTimeout(b._t);b.classList.remove('arm');b.innerHTML=END_LBL[id];
   const st=ccfState();if(st!=='on'&&st!=='off')return;
   push();S.ccf.end=Date.now();save();render();msg('CCF測定を終了しました（CCF '+pct(ccfCalc().ccf)+'）');
-});
+}
+$('cend').addEventListener('click',ccfEnd);$('qend').addEventListener('click',ccfEnd);
 $('cdel').addEventListener('click',()=>{
   const b=$('cdel');
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に消去?';cDelArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='CCFデータを消去'},3000);return}
@@ -686,7 +691,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v11';
+const APP_VERSION='v12';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
