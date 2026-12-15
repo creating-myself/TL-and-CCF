@@ -56,11 +56,13 @@ tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
 <body>
 <header>
   <h1>救急活動 振り返り（PC）</h1>
+  <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
   <button id="bCcf">CCFデータを開く</button>
   <button id="bSave">事案データを保存</button>
   <button id="bUndo">元に戻す</button>
+  <input type="file" id="fDir" webkitdirectory multiple hidden>
   <input type="file" id="fCase" accept=".json,.txt,application/json,text/plain" hidden>
   <input type="file" id="fVid" accept="video/*" hidden>
   <input type="file" id="fCcf" accept=".json,.txt,application/json,text/plain" hidden>
@@ -74,7 +76,7 @@ tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
     <span id="tl">--:--:--</span>
     <select id="rate"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
   </div>
-  <p id="info">ファイルをこの画面にドラッグしても開けます。スペース：再生／停止、← →：1秒移動（Shiftで5秒）。グラフをクリックするとその時刻へ移動します。</p>
+  <p id="info">「フォルダを開く」で事案ごとのフォルダ（例：20261215_訓練-1）を選ぶと、事案データと動画をまとめて開きます。ファイルをこの画面にドラッグしても開けます。スペース：再生／停止、← →：1秒移動（Shiftで5秒）。グラフをクリックするとその時刻へ移動します。</p>
   <div class="cols">
     <div>
       <div class="box">
@@ -2328,13 +2330,20 @@ $('bCase').addEventListener('click',()=>$('fCase').click());$('bCcf').addEventLi
 $('fCase').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openJson(f)});
 $('fCcf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openJson(f)});
 $('fVid').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openVideo(f)});
+function openFiles(fs){
+  const isV=f=>/^video\//.test(f.type)||/\.(mp4|webm|mov|m4v)$/i.test(f.name),isJ=f=>/\.(json|txt)$/i.test(f.name);
+  const js=fs.filter(isJ).sort((a,b)=>(/事案/.test(b.name)?1:0)-(/事案/.test(a.name)?1:0)),vs=fs.filter(isV).sort((a,b)=>b.lastModified-a.lastModified);
+  (async()=>{for(const f of js)await openJson(f);if(vs.length)openVideo(vs[0]);if(vs.length>1)msg('動画が'+vs.length+'本あります。いちばん新しい「'+vs[0].name+'」を開きました。別の動画は「動画を開く」で選んでください')
+    if(!js.length&&!vs.length)msg('事案データや動画が見つかりませんでした')})();
+}
+$('bDir').addEventListener('click',()=>$('fDir').click());
+$('fDir').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';openFiles(fs)});
 let dragN=0;
 addEventListener('dragenter',e=>{e.preventDefault();dragN++;$('drop').style.display='flex'});
 addEventListener('dragleave',e=>{dragN--;if(dragN<=0){dragN=0;$('drop').style.display='none'}});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').style.display='none';
-  const fs=[...e.dataTransfer.files];fs.filter(f=>!/^video\//.test(f.type)&&!/\.(mp4|webm|mov|m4v)$/i.test(f.name)).forEach(openJson);
-  const v=fs.find(f=>/^video\//.test(f.type)||/\.(mp4|webm|mov|m4v)$/i.test(f.name));if(v)openVideo(v)});
+  openFiles([...e.dataTransfer.files])});
 
 // 保存
 $('bSave').addEventListener('click',async()=>{

@@ -101,6 +101,7 @@ body[data-v=view] .meta{display:none}
 </style>
 <section id="view" role="tabpanel">
   <div class="crow"><button id="cxp">事案データを書き出す（PC振り返り用）</button></div>
+  <p class="note" id="cxpn" style="margin-top:-4px"></p>
   <div id="vv">
     <div class="crow"><button id="vopen">動画を開いて重ねる</button><button id="vclose" style="display:none">動画を外す</button><input type="file" id="vfile" accept="video/*" hidden></div>
     <div id="vwrap" style="display:none"><video id="vplay" controls playsinline preload="metadata"></video>
@@ -185,6 +186,7 @@ tr.sym td{background:var(--symbg)}
 #ctxt{width:100%;min-height:80px;font:13px/1.4 monospace;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;padding:6px}
 details summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--main);padding:0 4px}
 tr.p10 td{color:#d32f2f;font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px}.chk input{width:20px;height:20px}
 td.ctx{font-size:13px;line-height:1.3}
 </style>
 <main id="ccf" role="tabpanel">
@@ -247,6 +249,14 @@ td.ctx{font-size:13px;line-height:1.3}
   <p class="note" id="vinfo"></p>
   <h2>この端末の録画</h2>
   <div id="vlist"></div>
+  <div id="vdirbox" style="display:none">
+    <h2>保存先フォルダ（Windowsタブレット・パソコン）</h2>
+    <div class="crow"><button id="vdir">保存先フォルダを選ぶ</button><button id="vdirx">解除</button></div>
+    <p class="note" id="vdirn"></p>
+    <label class="note chk"><input type="checkbox" id="vauto"> 録画を止めたら自動でこのフォルダに保存する</label>
+    <label class="note chk"><input type="checkbox" id="vsub"> 日付と事案番号ごとにフォルダを作って入れる（例：20261215_訓練-1）</label>
+    <p class="note">Googleドライブのフォルダ（パソコン版Googleドライブを入れた場合の G:\マイドライブ\… など）を選ぶと、保存と同時にドライブへアップロードされます。事案データとExcelも、このフォルダに保存されます。</p>
+  </div>
   <p class="note">「横で撮る」ときは端末を横向きに持ってください。端末の向きと選んだ向きが違うと、映像は小さく収まり左右（上下）が黒くなります。画面右下に時刻が入ります（タイムラインと合わせるときの目印）。</p>
   <p class="note">録画中は画面をつけたまま、このアプリを開いたままにしてください。画面ロックや他のアプリへの切り替えで録画は自動で止まります（そこまでの映像は残ります）。</p>
   <p class="note">録画が終わったら「保存・送る」で端末に保存するか、AirDrop・Quick Share などでタイムラインの端末へ送ってください。受け取った端末の「表」タブで「動画を開いて重ねる」を押すと、タイムラインと時刻を合わせて見返せます。ファイル名に録画開始の時刻が入っているので、名前は変えないでください。</p>
@@ -353,6 +363,7 @@ function render(){
   renderView(L);
   renderCCF();
   renderVidView();
+  if(window.showDirectoryPicker&&$('vdirbox'))renderDir();
 }
 const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','消防隊接触':'#2258b4','救急隊接触':'#1a4ea6','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
@@ -575,8 +586,9 @@ let vOri='land';try{vOri=localStorage.getItem(K+'-vori')==='port'?'port':'land'}
 const mb=n=>n>=1e9?(n/1e9).toFixed(2)+'GB':(n<1e7?(n/1e6).toFixed(1):Math.round(n/1e6))+'MB';
 const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let vdbP=null;
-function vDB(){return vdbP||(vdbP=new Promise((res,rej)=>{const r=indexedDB.open('ems-video',1);
-  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('chunks',{autoIncrement:true}).createIndex('rec','rec')};
+function vDB(){return vdbP||(vdbP=new Promise((res,rej)=>{const r=indexedDB.open('ems-video',2);
+  r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);
+    if(!has('recs'))d.createObjectStore('recs',{keyPath:'id'});if(!has('chunks'))d.createObjectStore('chunks',{autoIncrement:true}).createIndex('rec','rec');if(!has('kv'))d.createObjectStore('kv')};
   r.onsuccess=()=>res(r.result);r.onerror=()=>{vdbP=null;rej(r.error)}}))}
 const store=async(n,m)=>(await vDB()).transaction(n,m).objectStore(n);
 const recPut=async r=>rq((await store('recs','readwrite')).put(Object.assign({},r)));
@@ -588,6 +600,44 @@ async function recDel(id){const d=await vDB(),t=d.transaction(['recs','chunks'],
   return new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 const vName=r=>{const d=new Date(r.start);return '救急動画_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'_'+String(d.getMilliseconds()).padStart(3,'0')+(/webm/.test(r.mime)?'.webm':'.mp4')};
 function pickMime(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||''}
+// ---- 保存先フォルダ（Windows・パソコンのChrome/Edge） ----
+let vDir=null;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(K+k);return v===null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(K+k,v)}catch(e){}};
+const safeN=t=>String(t||'').replace(/[^\p{L}\p{N}_-]/gu,'');
+const caseDir=(date,no)=>(date||today()).replace(/-/g,'')+(no?'_'+safeN(no):'');
+async function dirLoad(){if(!window.showDirectoryPicker)return;try{vDir=await rq((await store('kv','readonly')).get('dir'))||null}catch(e){vDir=null}renderDir()}
+async function dirPick(){
+  try{const h=await showDirectoryPicker({id:'ems-save',mode:'readwrite'});await rq((await store('kv','readwrite')).put(h,'dir'));vDir=h;renderDir();msg('保存先を「'+h.name+'」にしました')}
+  catch(e){if(!e||e.name!=='AbortError')msg('フォルダを選べませんでした')}
+}
+async function dirReady(ask){
+  if(!vDir)return null;let p='denied';
+  try{p=await vDir.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await vDir.requestPermission({mode:'readwrite'})}catch(e){}
+  return p==='granted'?vDir:null;
+}
+// 保存できたら保存先の表示名を返す。許可がない・保存先なしは null
+async function dirSave(blob,name,folder,ask){
+  const d=await dirReady(ask);if(!d)return null;
+  let t=d;if(folder&&lsGet('-vsub','1')==='1')t=await d.getDirectoryHandle(folder,{create:true});
+  const fh=await t.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();
+  return (t===d?d.name:d.name+'\\'+t.name)+'\\'+name;
+}
+function renderDir(){
+  const ok=!!window.showDirectoryPicker;$('vdirbox').style.display=ok?'block':'none';if(!ok)return;
+  $('vdirn').textContent=vDir?'保存先：'+vDir.name:'保存先は未設定です（未設定のときは「ダウンロード」フォルダに保存されます）';
+  $('vdirx').disabled=!vDir;$('vauto').checked=lsGet('-vauto','1')==='1';$('vsub').checked=lsGet('-vsub','1')==='1';
+  $('cxpn').textContent=vDir?'保存先フォルダ：'+vDir.name+(lsGet('-vsub','1')==='1'?'\\'+caseDir(S.date,S.no):''):'';
+}
+$('vdir').addEventListener('click',dirPick);
+$('vdirx').addEventListener('click',async()=>{try{await rq((await store('kv','readwrite')).delete('dir'))}catch(e){}vDir=null;renderDir();vListRender();msg('保存先フォルダを解除しました')});
+$('vauto').addEventListener('change',e=>lsSet('-vauto',e.target.checked?'1':'0'));
+$('vsub').addEventListener('change',e=>{lsSet('-vsub',e.target.checked?'1':'0');renderDir()});
+async function recToDir(r,ask){
+  try{const blob=await recBlob(r),path=await dirSave(blob,vName(r),caseDir(dayMs(r.start),r.no),ask);
+    if(!path)return false;r.saved=path;await recPut(r);vListRender();msg('フォルダに保存しました：'+path);return true}
+  catch(e){msg('フォルダに保存できませんでした（'+(e&&e.name||'エラー')+'）');return false}
+}
 async function camOn(){
   if(vStream)return true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('この端末のブラウザではカメラを使えません');return false}
@@ -631,6 +681,7 @@ async function recStart(){
   if(!window.MediaRecorder){msg('この端末のブラウザは録画に対応していません');return}
   if(!await camOn())return;
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(vDir&&lsGet('-vauto','1')==='1')await dirReady(true);
   const c=$('vcv'),[W,H]=vDims();if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   let src=vStream;
   if(c.captureStream){const cs=c.captureStream(30);vCapTracks=cs.getVideoTracks();src=new MediaStream([...vCapTracks,...vStream.getAudioTracks()])}
@@ -640,7 +691,7 @@ async function recStart(){
   vCurRec=cur;
   r.ondataavailable=e=>{if(!e.data||!e.data.size)return;cur.size+=e.data.size;const k=i++,b=e.data;q=q.then(()=>chunkAdd(cur.id,k,b)).then(()=>recPut(cur)).catch(()=>msg('保存できませんでした。端末の空き容量を確認してください'))};
   r.onstart=()=>{cur.start=Date.now();q=q.then(()=>recPut(cur));renderVid()};
-  r.onstop=()=>{vCapTracks.forEach(t=>t.stop());vCapTracks=[];cur.end=Date.now();cur.done=true;q=q.then(()=>recPut(cur)).then(()=>vListRender());vRec=null;vCurRec=null;wake();renderVid();if(document.body.dataset.v!=='vid')camOff()};
+  r.onstop=()=>{vCapTracks.forEach(t=>t.stop());vCapTracks=[];cur.end=Date.now();cur.done=true;q=q.then(()=>recPut(cur)).then(()=>vListRender()).then(async()=>{if(vDir&&lsGet('-vauto','1')==='1'&&!await recToDir(cur,false))msg('自動保存できませんでした。一覧の「フォルダに保存」を押してください')});vRec=null;vCurRec=null;wake();renderVid();if(document.body.dataset.v!=='vid')camOff()};
   r.onerror=()=>{msg('録画中にエラーが起きました');try{r.stop()}catch(e){}};
   vRec=r;r.start(4000);wake();renderVid();msg('録画を開始しました');
 }
@@ -665,7 +716,7 @@ async function renderVid(){
 async function vListRender(){
   let L=[];try{L=await recList()}catch(e){$('vlist').innerHTML='<p class="empty">録画の保存領域を開けませんでした</p>';return}
   L=L.filter(r=>!vCurRec||r.id!==vCurRec.id);
-  $('vlist').innerHTML=L.length?L.map(r=>'<div class="vitem"><div><b>'+clkMs(r.start)+'〜'+(r.end?clkMs(r.end):'（途中で中断）')+'</b>　'+dayMs(r.start)+'<br><small>'+(r.ori==='port'?'縦　':(r.ori?'横　':''))+(r.end?fmtS((r.end-r.start)/1000)+'　':'')+mb(r.size)+(r.no?'　事案 '+esc(r.no):'')+'</small></div><button data-a="send" data-id="'+r.id+'">保存・送る</button><button data-a="del" data-id="'+r.id+'">削除</button></div>').join(''):'<p class="empty">この端末の録画はありません</p>';
+  $('vlist').innerHTML=L.length?L.map(r=>'<div class="vitem"><div><b>'+clkMs(r.start)+'〜'+(r.end?clkMs(r.end):'（途中で中断）')+'</b>　'+dayMs(r.start)+'<br><small>'+(r.ori==='port'?'縦　':(r.ori?'横　':''))+(r.end?fmtS((r.end-r.start)/1000)+'　':'')+mb(r.size)+(r.no?'　事案 '+esc(r.no):'')+(r.saved?'<br>保存済み：'+esc(r.saved):'')+'</small></div>'+(vDir?'<button data-a="dir" data-id="'+r.id+'">フォルダに保存</button>':'')+'<button data-a="send" data-id="'+r.id+'">保存・送る</button><button data-a="del" data-id="'+r.id+'">削除</button></div>').join(''):'<p class="empty">この端末の録画はありません</p>';
 }
 $('vcam').addEventListener('click',()=>{vStream?camOff():camOn()});
 $('vflip').addEventListener('click',flipCam);
@@ -678,6 +729,7 @@ $('vrec').addEventListener('click',()=>{
 $('vlist').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
   const r=(await recList()).find(x=>x.id===id);if(!r)return;
+  if(b.dataset.a==='dir'){await recToDir(r,true);return}
   if(b.dataset.a==='del'){
     if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に削除?';setTimeout(()=>{b.classList.remove('arm');b.textContent='削除'},3000);return}
     await recDel(id);vListRender();renderVid();msg('録画を削除しました');return;
@@ -693,7 +745,7 @@ $('vlist').addEventListener('click',async e=>{
     msg('動画を保存しました（'+file.name+'）');
   }catch(x){msg('動画を書き出せませんでした')}
 });
-(async()=>{try{const L=await recList();for(const r of L)if(!r.done){r.done=true;await recPut(r)}}catch(e){}})();
+(async()=>{try{const L=await recList();for(const r of L)if(!r.done){r.done=true;await recPut(r)}}catch(e){}dirLoad()})();
 
 // ---- 表タブで動画を重ねて見る ----
 function vS0(){return S.vid&&isFinite(S.vid.sod)?relN(S.vid.sod):null}
@@ -753,6 +805,7 @@ $('cxp').addEventListener('click',async()=>{
   if(!S.rows.length&&!(S.ccf&&S.ccf.ev&&S.ccf.ev.length)){msg('書き出す記録がありません');return}
   const name='救急事案_'+(S.date||today()).replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'.json';
   const file=new File([casePack()],name,{type:'application/json'});
+  if(vDir){try{const p=await dirSave(file,name,caseDir(S.date,S.no),true);if(p){msg('フォルダに保存しました：'+p);return}}catch(e){msg('フォルダに保存できなかったため、ダウンロードします')}}
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]});msg('「ドライブ」などを選んで保存してください');return}
     catch(e){if(e&&e.name==='AbortError'){msg('キャンセルしました');return}}
@@ -931,6 +984,7 @@ $('xl').addEventListener('click',async()=>{
     const buf=await buildXlsx();
     const type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     const file=new File([buf],name,{type});
+    if(vDir){try{const p=await dirSave(file,name,caseDir(S.date,S.no),true);if(p){msg('Excelをフォルダに保存しました：'+p);return}}catch(e){}}
     if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file]});msg('「ファイルに保存」などを選んで保存してください')}
       catch(e){if(e&&e.name==='AbortError')msg('保存をキャンセルしました');else throw e}
@@ -950,7 +1004,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v15';
+const APP_VERSION='v16';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
