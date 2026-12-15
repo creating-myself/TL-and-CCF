@@ -100,6 +100,7 @@ body[data-v=view] .meta{display:none}
 .sum span{font-size:12px;color:var(--sub)}
 </style>
 <section id="view" role="tabpanel">
+  <div class="crow"><button id="cxp">事案データを書き出す（PC振り返り用）</button></div>
   <div id="vv">
     <div class="crow"><button id="vopen">動画を開いて重ねる</button><button id="vclose" style="display:none">動画を外す</button><input type="file" id="vfile" accept="video/*" hidden></div>
     <div id="vwrap" style="display:none"><video id="vplay" controls playsinline preload="metadata"></video>
@@ -742,6 +743,23 @@ function renderVidView(){
   if(has){const t=Math.floor(S.vid.sod);$('vst').value=pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60);
     $('vname').textContent=(vFile?'':'※ 再生するには動画ファイルを開いてください　')+(S.vid.guess?'※ 開始時刻は推定です　':'')+'長さ '+fmtS(S.vid.dur||0);}
 }
+// ---- 事案データの書き出し（PC振り返りアプリ用） ----
+function casePack(){
+  const c=S.ccf&&S.ccf.ev&&S.ccf.ev.length?{ev:S.ccf.ev.map(e=>[e.t,e.on?1:0]),end:S.ccf.end||null,off:S.ccf.off||0,src:S.ccf.src||'local'}:null;
+  return JSON.stringify({app:'ems-tl-case',v:1,appVersion:APP_VERSION,exported:Date.now(),date:S.date||'',no:S.no||'',
+    rows:S.rows.map(r=>({n:r.n,t:r.t||''})),ccf:c,vid:S.vid?{name:S.vid.name,sod:S.vid.sod,dur:S.vid.dur||0}:null},null,1);
+}
+$('cxp').addEventListener('click',async()=>{
+  if(!S.rows.length&&!(S.ccf&&S.ccf.ev&&S.ccf.ev.length)){msg('書き出す記録がありません');return}
+  const name='救急事案_'+(S.date||today()).replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'.json';
+  const file=new File([casePack()],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});msg('「ドライブ」などを選んで保存してください');return}
+    catch(e){if(e&&e.name==='AbortError'){msg('キャンセルしました');return}}
+  }
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+  msg('事案データを保存しました（'+name+'）');
+});
 function setView(v){
   document.body.dataset.v=v;
   ['rec','ccf','vid','view'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',v===k));
@@ -932,7 +950,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v14';
+const APP_VERSION='v15';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
