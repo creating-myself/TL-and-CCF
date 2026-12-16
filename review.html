@@ -64,7 +64,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r5</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r6</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -124,6 +124,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
       <div class="box">
         <h2>時刻合わせ</h2>
         <div class="row">動画の開始時刻 <input id="vst" placeholder="10:02:50.0"><button data-vs="-1">−1秒</button><button data-vs="-0.1">−0.1</button><button data-vs="0.1">＋0.1</button><button data-vs="1">＋1秒</button></div>
+        <div class="row"><label><input type="checkbox" id="velap"> 経過時間で表示する（動画の始まり＝0:00）</label></div>
         <div class="row">CCFの時刻補正 <b id="coff">0秒</b><button data-co="-1">−1秒</button><button data-co="1">＋1秒</button></div>
         <p class="hint" id="syncinfo"></p>
       </div>
@@ -3619,8 +3620,11 @@ const push=()=>{hist.push(JSON.stringify(S));if(hist.length>80)hist.shift()};
 function base(){const f=n=>S.rows.find(r=>r.n===n&&r.t);return f('通報')||f('発見')||null}
 function relN(x){const b=base();if(!b)return x;let d=x-sec(b.t);if(d<-6*3600)d+=86400;else if(d>18*3600)d-=86400;return d}
 const rel=t=>relN(sec(t));
-const clk=s=>{const b=base();let t=Math.floor((b?sec(b.t):0)+s);t=(t%86400+86400)%86400;return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60)};
-const clkF=s=>{const b=base();let t=(b?sec(b.t):0)+s;t=(t%86400+86400)%86400;const i=Math.floor(t);return pad(Math.floor(i/3600))+':'+pad(Math.floor(i%3600/60))+':'+pad(i%60)+'.'+Math.floor((t-i)*10)};
+const clkData=s=>{const b=base();let t=Math.floor((b?sec(b.t):0)+s);t=(t%86400+86400)%86400;return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60)};
+// 表示用：経過時間モードでは「3:21」「1:03:21」のように出す
+const elT=t=>{const ng=t<0;t=Math.floor(Math.abs(t)+1e-6);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (ng?'-':'')+(h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x))};
+const clk=s=>{if(!S.elapsed)return clkData(s);const b=base();return elT((b?sec(b.t):0)+s)};
+const clkF=s=>{const b=base();let t=(b?sec(b.t):0)+s;if(S.elapsed)return elT(t)+'.'+Math.floor((Math.max(0,t)%1)*10);t=(t%86400+86400)%86400;const i=Math.floor(t);return pad(Math.floor(i/3600))+':'+pad(Math.floor(i%3600/60))+':'+pad(i%60)+'.'+Math.floor((t-i)*10)};
 
 function sorted(){
   const ord=n=>ITEMS.indexOf(n);
@@ -3677,7 +3681,7 @@ function drawChartStatic(){
   if(M.C){g.fillStyle=M.C.ccf!=null?ccol(M.C.ccf):'#333';g.font='bold 18px '+FONT;g.fillText('全体 '+pct(M.C.ccf),110,199)}
   // 目盛り
   g.strokeStyle='#e3e3e3';g.lineWidth=1;g.fillStyle='#555';g.font='18px '+FONT;g.textAlign='center';
-  for(let m=Math.ceil(M.s0/60/M.step)*M.step;m*60<=M.s1;m+=M.step){const x=Math.round(X(m*60))+.5;g.beginPath();g.moveTo(x,120);g.lineTo(x,272);g.stroke();g.fillText(clk(m*60).slice(0,5),x,292)}
+  for(let m=Math.ceil(M.s0/60/M.step)*M.step;m*60<=M.s1;m+=M.step){const x=Math.round(X(m*60))+.5;g.beginPath();g.moveTo(x,120);g.lineTo(x,272);g.stroke();g.fillText(S.elapsed?elT(((base()?sec(base().t):0)+m*60)):clk(m*60).slice(0,5),x,292)}
   g.textAlign='left';
   // 活動の流れ
   M.segs.forEach(q=>{const a=X(q.a),w=X(q.b)-a;g.fillStyle=PH[q.n]||'#1a56b0';g.fillRect(a,132,Math.max(2,w-1),44);
@@ -3731,7 +3735,7 @@ function drawFrame(s){
   else{g.fillStyle='#777';g.font='30px '+FONT;g.textAlign='center';g.fillText(vFile?'動画を読み込み中…':'動画なし',640,360);g.textAlign='left'}
   // パネル
   g.fillStyle='#14181f';g.fillRect(1280,0,640,720);g.textBaseline='alphabetic';
-  g.fillStyle='#9aa4b2';g.font='22px '+FONT;g.fillText((S.date||'')+(S.no?'　事案 '+S.no:''),1312,46);
+  g.fillStyle='#9aa4b2';g.font='22px '+FONT;g.fillText((S.elapsed?'経過時間　':'')+(S.date||'')+(S.no?'　事案 '+S.no:''),1312,46);
   g.fillStyle='#fff';g.font='bold 84px '+FONT;g.fillText(M.empty?'--:--:--':clk(s),1308,140);
   const b=base();if(b&&!M.empty){g.fillStyle='#c8d0da';g.font='30px '+FONT;g.fillText((b.n==='通報'?'通報から ':'発見から ')+fmt(s),1312,186)}
   const st=M.empty?null:stateAt(s);
@@ -3748,7 +3752,7 @@ function drawFrame(s){
   let y=st?482:240;g.fillStyle='#9aa4b2';g.font='22px '+FONT;g.fillText('直前のイベント',1312,y);y+=10;
   const prev=M.empty?[]:M.pts.filter(p=>p.s<=s+.05).sort((a,b)=>b.s-a.s).slice(0,st?4:8);
   prev.forEach((p,i)=>{y+=48;g.globalAlpha=i===0?1:.75;g.fillStyle=KC[kind(p.r.n)]==='#1a56b0'?'#7fb0ff':(kind(p.r.n)==='tx'?'#ff8a80':(kind(p.r.n)==='tel'?'#ffb74d':'#ce93d8'));
-    g.font='bold 28px '+FONT;g.fillText(p.sh,1312,y);const nw=g.measureText(p.sh).width;g.fillStyle='#c8d0da';g.font='22px '+FONT;g.fillText(p.r.t+'（'+fmt(p.s-s).replace('+','')+'）',1312+nw+14,y);
+    g.font='bold 28px '+FONT;g.fillText(p.sh,1312,y);const nw=g.measureText(p.sh).width;g.fillStyle='#c8d0da';g.font='22px '+FONT;g.fillText(clk(p.s)+'（'+fmt(p.s-s).replace('+','')+'）',1312+nw+14,y);
     if(p.r.memo){y+=28;g.fillStyle='#fff';g.font='22px '+FONT;let m=p.r.memo;while(g.measureText(m).width>560&&m.length>1)m=m.slice(0,-1);if(m!==p.r.memo)m=m.slice(0,-1)+'…';g.fillText(m,1330,y)}
     g.globalAlpha=1});
   // グラフ
@@ -3806,7 +3810,7 @@ function render(){
   buildModel();chartDirty=false;drawChartStatic();
   const C=M.C;
   $('pl').innerHTML=C?(C.pauses.length?'<p class="hint">CCF '+pct(C.ccf)+'　中断 '+C.pauses.length+'回（10秒以上 '+C.n10+'回）　最長 '+secTxt(C.maxP)+'</p><table><thead><tr><th>No</th><th>中断開始</th><th style="text-align:right">秒数</th><th>前後の活動</th></tr></thead><tbody>'+C.pauses.map((p,i)=>'<tr class="jump'+(p.d>=10?' p10':'')+'" data-s="'+p.a+'"><td>'+(i+1)+'</td><td>'+clk(p.a)+'</td><td style="text-align:right">'+secTxt(p.d)+'</td><td>'+esc(M.pts.filter(x=>x.s>=p.a-15&&x.s<=p.b+5).map(x=>x.sh).join('、'))+'</td></tr>').join('')+'</tbody></table>':'<p class="hint">中断はありません</p>'):'<p class="hint">CCFデータがありません（事案データに含まれていない場合は「CCFデータを開く」）</p>';
-  const v=S.vid;$('vst').value=v?clkFsod(v.sod):'';
+  const v=S.vid;$('vst').value=v?(S.elapsed?elT(v.sod)+'.'+Math.floor((v.sod%1)*10):clkFsod(v.sod)):'';$('velap').checked=!!S.elapsed;
   $('coff').textContent=S.ccf?((S.ccf.off||0)>0?'+':'')+(S.ccf.off||0)+'秒':'—';
   $('syncinfo').textContent=(v?'動画：'+v.name+'（長さ '+fmtS(v.dur||0)+'）'+(vFile?'':'　※ 動画ファイルを開いてください')+(v.guess?'　※ 開始時刻は推定です':''):'動画は未設定です')+'。動画右下の時刻表示と、上の時刻が合っているか確認してください。';
   if(v&&vFile&&!$('xa').value)setRangeV(0,v.dur);
@@ -3837,7 +3841,7 @@ function loadCase(o){
   if(o.app==='ems-tl-ccf'){mergeCcf(o);return}
   if(o.app!=='ems-tl-case'||!Array.isArray(o.rows))throw 0;
   push();let id=1;
-  S={date:o.date||'',no:o.no||'',rows:o.rows.map(r=>({id:id++,n:String(r.n),t:r.t||'',memo:r.memo||''})),seq:0,
+  S={elapsed:!!o.elapsed,date:o.date||'',no:o.no||'',rows:o.rows.map(r=>({id:id++,n:String(r.n),t:r.t||'',memo:r.memo||''})),seq:0,
      ccf:o.ccf&&Array.isArray(o.ccf.ev)?{ev:o.ccf.ev.map(x=>Array.isArray(x)?{t:+x[0],on:!!x[1]}:{t:+x.t,on:!!x.on}),end:o.ccf.end||null,off:o.ccf.off||0,src:o.ccf.src||''}:null,
      vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess,au:Array.isArray(o.vid.au)?o.vid.au:[],bl:Array.isArray(o.vid.bl)?o.vid.bl:[]}:null,
      ccfPrev:o.ccfPrev&&Array.isArray(o.ccfPrev.ev)?{ev:o.ccfPrev.ev.map(x=>({t:+x[0],on:!!x[1]})),end:o.ccfPrev.end||null,off:o.ccfPrev.off||0,src:o.ccfPrev.src||''}:null};
@@ -3860,12 +3864,13 @@ function attachVidMeta(f,d){
   if(m&&!S.date)S.date=m[1].slice(0,4)+'-'+m[1].slice(4,6)+'-'+m[1].slice(6,8);
   if(m){const t=m[2];sod=+t.slice(0,2)*3600+(+t.slice(2,4))*60+(+t.slice(4,6))+(m[3]?+m[3]/1000:0)}else{sod=sodMs(f.lastModified)-d;guess=true}
   S.vid={name:f.name,sod:((sod%86400)+86400)%86400,dur:d,guess};
+  if(guess&&!S.rows.length&&!(S.ccf&&S.ccf.ev&&S.ccf.ev.length)&&confirm('この動画には撮影時刻の情報がありません。\n経過時間（動画の始まり＝0:00）で記録・編集しますか？\n\n［OK］経過時間で使う　［キャンセル］ファイルの日時から時刻を推定する')){S.elapsed=true;S.vid.sod=0;S.vid.guess=false;if(!S.date)S.date=new Date().getFullYear()+'-'+pad(new Date().getMonth()+1)+'-'+pad(new Date().getDate())}
 }
 function openVideo(f){
   if(vURL)URL.revokeObjectURL(vURL);vFile=f;vURL=URL.createObjectURL(f);vid.src=vURL;vid.playbackRate=+$('rate').value;
   vid.onloadedmetadata=async()=>{vid.onloadedmetadata=null;const d=await fixDur(vid);push();attachVidMeta(f,d);save();$('xa').value='';render();
     msg(S.vid.guess?'ファイル名に時刻がないため、開始時刻をファイルの日時から推定しました。「時刻合わせ」で直してください':'動画を開きました')};
-  vid.onerror=()=>{msg('この動画は再生できません（Chrome / Edge で開いてください）');vFile=null};
+  vid.onerror=()=>{msg('この動画は再生できません。Chrome か Edge で開いてください。iPhoneの「高効率（HEVC）」で撮った動画は再生できないことがあります（iPhoneの設定→カメラ→フォーマット→「互換性優先」で撮影）');vFile=null};
 }
 $('bCase').addEventListener('click',()=>$('fCase').click());$('bCcf').addEventListener('click',()=>$('fCcf').click());$('bVid').addEventListener('click',()=>$('fVid').click());
 $('fCase').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openJson(f)});
@@ -3928,16 +3933,22 @@ function ccfDelPrev(){
 }
 function frameStep(d){if(!vFile)return;vid.pause();vid.currentTime=Math.max(0,Math.min(vid.duration||0,vid.currentTime+d/30))}
 function addEv(n){
-  if(!needDataTime())return;const s=curTimeS(),t=clk(s);
+  if(!needDataTime())return;const s=curTimeS(),t=clkData(s);
   const ex=S.rows.find(r=>r.n===n);push();
-  if(ex&&!MULTI.has(n)&&$('repl').checked){const old=ex.t;ex.t=t;save();render();msg(n+' を '+(old||'未入力')+' → '+t+' に置き換えました')}
-  else{S.rows.push({id:S.seq++,n,t,memo:''});save();render();msg(n+' を '+t+' で記録しました')}
+  if(ex&&!MULTI.has(n)&&$('repl').checked){const old=ex.t;ex.t=t;save();render();msg(n+' を '+(old?clk(rel(old)):'未入力')+' → '+clk(s)+' に置き換えました')}
+  else{S.rows.push({id:S.seq++,n,t,memo:''});save();render();msg(n+' を '+clk(s)+' で記録しました')}
 }
 $('evg').innerHTML=ITEMS.map(n=>'<button data-n="'+n+'" style="background:'+KC[kind(n)]+'">'+n+'</button>').join('');
 $('evg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addEv(b.dataset.n)});
 $('cT').addEventListener('click',ccfTap);$('cE').addEventListener('click',ccfEnd);$('cDel').addEventListener('click',ccfDelPrev);
 $('fB').addEventListener('click',()=>frameStep(-1));$('fF').addEventListener('click',()=>frameStep(1));
 $('cSwap').addEventListener('click',()=>{push();const a=S.ccf;S.ccf=S.ccfPrev;S.ccfPrev=a;save();render();msg('CCFの記録を切り替えました')});
+$('velap').addEventListener('change',e=>{
+  if(e.target.checked&&!S.vid){msg('先に動画を開いてください');e.target.checked=false;return}
+  push();S.elapsed=e.target.checked;
+  if(S.elapsed){S.vid.sod=0;S.vid.guess=false;if(S.rows.length||(S.ccf&&S.ccf.ev&&S.ccf.ev.length))msg('経過時間に切り替えました。動画の始まり＝0:00です（今ある記録の時刻は変わりません）');else msg('経過時間に切り替えました（動画の始まり＝0:00）')}
+  else msg('時刻の表示に戻しました。「動画の開始時刻」を入力して合わせてください');
+  save();render()});
 const recMode=()=>document.body.classList.toggle('recmode',$('rec2').open||$('ed2').open);
 $('ed2').addEventListener('toggle',()=>{recMode();if($('ed2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
 $('rec2').addEventListener('toggle',()=>{recMode();if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
@@ -3953,7 +3964,7 @@ function recPanel(){
 }
 // 保存
 $('bSave').addEventListener('click',async()=>{
-  const data=JSON.stringify({app:'ems-tl-case',v:1,appVersion:'review-1',exported:Date.now(),date:S.date,no:S.no,
+  const data=JSON.stringify({app:'ems-tl-case',v:1,appVersion:'review-1',exported:Date.now(),elapsed:!!S.elapsed,date:S.date,no:S.no,
     rows:sorted().map(x=>({n:x.r.n,t:x.r.t||'',memo:x.r.memo||''})),ccf:packC(S.ccf),ccfPrev:packC(S.ccfPrev),vid:S.vid},null,1);
   const name='救急事案_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_編集.json';
   try{
