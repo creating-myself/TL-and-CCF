@@ -50,12 +50,20 @@ tr.p10 td{color:#d32f2f;font-weight:700}
 tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
 .hint{color:var(--sub);font-size:13px;margin:4px 0}
 #info{font-size:13px;color:var(--sub);margin:4px 2px}
+body.recmode #cv{max-height:46vh}
+details.box>summary{cursor:pointer;font-size:15px;color:var(--main);list-style-position:inside}
+details.box[open]>summary{margin-bottom:8px}
+#cT{min-width:280px;min-height:56px;font-size:18px;font-weight:800;color:#2e7d32;background:#fff;border:3px solid #2e7d32;border-radius:10px}
+#cT[data-st=on]{background:#2e7d32;color:#fff}#cT[data-st=off]{background:#ef8f00;border-color:#ef8f00;color:#fff}#cT[data-st=post]{background:#9e9e9e;border-color:#9e9e9e;color:#fff}
+.evg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0}
+.evg button{min-height:40px;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;line-height:1.2;padding:2px 4px}
+kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:#fafafa;color:#333}
 @media (max-width:1000px){.cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）</h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r3</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -77,6 +85,19 @@ tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
     <select id="rate"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
   </div>
   <p id="info">「フォルダを開く」で事案ごとのフォルダ（例：20261215_訓練-1）を選ぶと、事案データと動画をまとめて開きます。ファイルをこの画面にドラッグしても開けます。スペース：再生／停止、← →：1秒移動（Shiftで5秒）。グラフをクリックするとその時刻へ移動します。</p>
+  <details class="box" id="rec2"><summary><b>動画を見ながら記録する（記録の取り直し・追加）</b>　<span class="hint">開いている間はキー操作が使えます</span></summary>
+    <div class="row">
+      <button id="cT" data-st="pre">CCF 測定開始</button>
+      <button id="cE">CCF 測定終了 <kbd>E</kbd></button>
+      <button id="cDel">直前のタップを消す <kbd>Backspace</kbd></button>
+      <button id="fB">◀ 1コマ <kbd>,</kbd></button><button id="fF">1コマ ▶ <kbd>.</kbd></button>
+    </div>
+    <p class="hint" id="cInfo"></p>
+    <div class="row" id="prevRow" style="display:none"><span id="prevInfo"></span><button id="cSwap"></button></div>
+    <div id="evg" class="evg"></div>
+    <label class="hint"><input type="checkbox" id="repl" checked> 1回しかない項目（現着・接触など）は、押すと今の時刻に置き換える</label>
+    <p class="hint">ボタンを押すと、画面に出ている場面の時刻で記録されます（押した瞬間の時計ではありません）。<kbd>C</kbd> で圧迫の開始／中断を切り替え。0.5倍で再生するか、止めてコマ送りすると正確に取れます。戻って押した場合も時刻順に並べ直します。動画からCCFを取り始めると、それまでのCCF（現場の記録）は比較用に残ります。</p>
+  </details>
   <div class="cols">
     <div>
       <div class="box">
@@ -104,9 +125,9 @@ tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
         <div class="row">画質 <select id="xq"><option value="1080">1920×1080</option><option value="720">1280×720</option></select>
           速度 <select id="xr"><option value="2">速い（再生の約2倍速）</option><option value="1">標準（再生と同じ速さ）</option></select>
           <label><input type="checkbox" id="xau" checked> 音声を入れる</label></div>
-        <div class="row"><button id="bX" class="pri">書き出す</button><button id="bXc" disabled>中止</button><span id="xs"></span></div>
+        <div class="row"><button id="bX" class="pri">検証用動画を書き出す</button><button id="bXr">元の動画をカット（映像と音声だけ）</button><button id="bXc" disabled>中止</button><span id="xs"></span></div>
         <div id="prog"><i></i></div>
-        <p class="hint">Chrome または Edge で使ってください。書き出し中はこの画面を前面に出したままにしてください。</p>
+        <p class="hint">「元の動画をカット」は、指定した範囲だけの動画を新しいファイルとして作ります（元の動画は残ります）。ファイル名に新しい開始時刻が入るので、時刻合わせはそのまま合います。Chrome または Edge で使ってください。書き出し中はこの画面を前面に出したままにしてください。</p>
       </div>
     </div>
   </div>
@@ -2233,10 +2254,10 @@ function curTimeS(){const v0=vS0();return vFile&&v0!==null?v0+vid.currentTime:cu
 function redraw(){if(exporting)return;const s=curTimeS();drawFrame(s);
   $('tl').textContent=M.empty?'--:--:--':clk(s)+(vFile?'　動画 '+fmtS(vid.currentTime)+' / '+fmtS(vid.duration||0):'');
   const sk=$('seek');if(document.activeElement!==sk){if(vFile&&vid.duration)sk.value=Math.round(vid.currentTime/vid.duration*1000);else if(!M.empty)sk.value=Math.round((s-M.s0)/(M.s1-M.s0)*1000)}}
-function loop(){redraw();if(!vid.paused)raf=requestAnimationFrame(loop)}
+function loop(){redraw();recPanel();if(!vid.paused)raf=requestAnimationFrame(loop)}
 vid.addEventListener('play',()=>{$('bPlay').textContent='❚❚ 停止';cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)});
 vid.addEventListener('pause',()=>{$('bPlay').textContent='▶ 再生';redraw()});
-vid.addEventListener('seeked',redraw);vid.addEventListener('loadeddata',redraw);
+vid.addEventListener('seeked',()=>{redraw();recPanel()});vid.addEventListener('loadeddata',redraw);
 function seekS(s){
   if(M.empty)return;const v0=vS0();
   if(vFile&&v0!==null){const t=s-v0;if(t<0||t>vid.duration){msg('その時刻（'+clk(s)+'）は動画の範囲外です');return}vid.currentTime=t}
@@ -2254,6 +2275,13 @@ cv.addEventListener('click',e=>{
 });
 addEventListener('keydown',e=>{
   if(exporting||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if($('rec2').open&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const k=e.key.toLowerCase();
+    if(k==='c'){e.preventDefault();ccfTap();return}
+    if(k==='e'){e.preventDefault();ccfEnd();return}
+    if(e.key==='Backspace'){e.preventDefault();ccfDelPrev();return}
+    if(e.key===','||e.key==='.'){e.preventDefault();frameStep(e.key===','?-1:1);return}
+  }
   if(e.code==='Space'){e.preventDefault();togglePlay()}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seekS(curTimeS()+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
@@ -2271,7 +2299,7 @@ function render(){
   $('coff').textContent=S.ccf?((S.ccf.off||0)>0?'+':'')+(S.ccf.off||0)+'秒':'—';
   $('syncinfo').textContent=(v?'動画：'+v.name+'（長さ '+fmtS(v.dur||0)+'）'+(vFile?'':'　※ 動画ファイルを開いてください')+(v.guess?'　※ 開始時刻は推定です':''):'動画は未設定です')+'。動画右下の時刻表示と、上の時刻が合っているか確認してください。';
   if(v&&vFile&&!$('xa').value)setRangeV(0,v.dur);
-  redraw();
+  redraw();recPanel();
 }
 const clkFsod=x=>{x=((x%86400)+86400)%86400;const i=Math.floor(x);return pad(Math.floor(i/3600))+':'+pad(Math.floor(i%3600/60))+':'+pad(i%60)+'.'+Math.floor((x-i)*10+1e-6)};
 function undo(){if(!hist.length){msg('戻せる操作はありません');return}S=JSON.parse(hist.pop());save();render();msg('1つ前に戻しました')}
@@ -2300,7 +2328,8 @@ function loadCase(o){
   push();let id=1;
   S={date:o.date||'',no:o.no||'',rows:o.rows.map(r=>({id:id++,n:String(r.n),t:r.t||'',memo:r.memo||''})),seq:0,
      ccf:o.ccf&&Array.isArray(o.ccf.ev)?{ev:o.ccf.ev.map(x=>Array.isArray(x)?{t:+x[0],on:!!x[1]}:{t:+x.t,on:!!x.on}),end:o.ccf.end||null,off:o.ccf.off||0,src:o.ccf.src||''}:null,
-     vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess}:null};
+     vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess}:null,
+     ccfPrev:o.ccfPrev&&Array.isArray(o.ccfPrev.ev)?{ev:o.ccfPrev.ev.map(x=>({t:+x[0],on:!!x[1]})),end:o.ccfPrev.end||null,off:o.ccfPrev.off||0,src:o.ccfPrev.src||''}:null};
   S.seq=id;save();
   if(vFile&&(!S.vid||S.vid.name!==vFile.name))attachVidMeta(vFile,vid.duration||0);
   $('xa').value='';render();msg('事案データを開きました'+(S.vid&&!vFile?'。続けて動画（'+S.vid.name+'）を開いてください':''));
@@ -2317,6 +2346,7 @@ const fixDur=v=>new Promise(res=>{
 function attachVidMeta(f,d){
   if(S.vid&&S.vid.name===f.name){S.vid.dur=d;return}
   const m=f.name.match(/(\d{8})[_-](\d{6})(?:[_-](\d{3}))?/);let sod,guess=false;
+  if(m&&!S.date)S.date=m[1].slice(0,4)+'-'+m[1].slice(4,6)+'-'+m[1].slice(6,8);
   if(m){const t=m[2];sod=+t.slice(0,2)*3600+(+t.slice(2,4))*60+(+t.slice(4,6))+(m[3]?+m[3]/1000:0)}else{sod=sodMs(f.lastModified)-d;guess=true}
   S.vid={name:f.name,sod:((sod%86400)+86400)%86400,dur:d,guess};
 }
@@ -2345,10 +2375,73 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').style.display='none';
   openFiles([...e.dataTransfer.files])});
 
+// ---------- 動画を見ながら記録 ----------
+const packC=c=>c&&c.ev&&c.ev.length?{ev:c.ev.map(e=>[e.t,e.on?1:0]),end:c.end||null,off:c.off||0,src:c.src||''}:null;
+function ccfOf(c){const k=S.ccf;S.ccf=c;const r=ccfCalc();S.ccf=k;return r}
+// グラフ上の時刻 s → CCF記録用の時刻（ミリ秒）
+function sToMs(s){
+  const c=S.ccf;
+  if(c&&c.ev&&c.ev.length){const f=c.ev[0].t,s0=relN(sodMs(f))+(+c.off||0);return Math.round(f+(s-s0)*1000)}
+  const b=base(),cl=((((b?sec(b.t):0)+s)%86400)+86400)%86400;
+  const d=(S.date||'').split('-').map(Number),mid=d.length===3&&d[0]?new Date(d[0],d[1]-1,d[2]).getTime():new Date(new Date().toDateString()).getTime();
+  return Math.round(mid+cl*1000);
+}
+function msToS(ms){const c=S.ccf,f=c.ev[0].t;return relN(sodMs(f))+(+c.off||0)+(ms-f)/1000}
+const normC=()=>{S.ccf.ev.sort((a,b)=>a.t-b.t);S.ccf.ev.forEach((e,i)=>e.on=i%2===0);if(S.ccf.end&&S.ccf.ev.length&&S.ccf.end<S.ccf.ev[S.ccf.ev.length-1].t)S.ccf.end=null};
+function ccfModeState(s){
+  const c=S.ccf;if(!c||!c.ev||!c.ev.length)return{k:'pre',n:0};
+  const ts=c.ev.map(e=>msToS(e.t)),n=ts.filter(x=>x<=s+1e-3).length;
+  if(c.end&&s>=msToS(c.end)-1e-3)return{k:'post',n};if(!n)return{k:'pre',n};return{k:n%2?'on':'off',n,since:ts[n-1]};
+}
+function needDataTime(){if(M.empty&&!vFile){msg('先に事案データか動画を開いてください');return false}return true}
+function ccfTap(){
+  if(!needDataTime())return;const s=curTimeS();
+  if(S.ccf&&S.ccf.src!=='video'&&S.ccf.ev&&S.ccf.ev.length){
+    if(!confirm('動画を見ながらCCFを取り直します。\n今のCCF（現場の記録）は比較用に残し、いつでも戻せます。よろしいですか？'))return;
+    push();S.ccfPrev=S.ccf;S.ccf=null;
+  }else push();
+  if(!S.ccf)S.ccf={ev:[],end:null,off:0,src:'video'};
+  S.ccf.ev.push({t:sToMs(s),on:true});normC();save();render();
+  const st=ccfModeState(s+.01);msg((st.k==='on'?'圧迫開始 ':'中断 ')+clkF(s));
+}
+function ccfEnd(){
+  if(!S.ccf||!S.ccf.ev||!S.ccf.ev.length){msg('CCFの記録がありません');return}
+  const s=curTimeS(),t=sToMs(s);if(t<S.ccf.ev[S.ccf.ev.length-1].t){msg('最後のタップより後の場面で押してください');return}
+  push();S.ccf.end=t;save();render();msg('CCF測定終了 '+clkF(s)+'（CCF '+pct(ccfCalc().ccf)+'）');
+}
+function ccfDelPrev(){
+  if(!S.ccf||!S.ccf.ev||!S.ccf.ev.length){msg('消せるタップがありません');return}
+  const s=curTimeS();let i=-1;S.ccf.ev.forEach((e,k)=>{if(msToS(e.t)<=s+1e-3)i=k});
+  if(i<0){msg('この場面より前にタップがありません');return}
+  push();const t=msToS(S.ccf.ev[i].t);S.ccf.ev.splice(i,1);if(!S.ccf.ev.length)S.ccf=null;else normC();save();render();msg(clkF(t)+' のタップを消しました（元に戻す可）');
+}
+function frameStep(d){if(!vFile)return;vid.pause();vid.currentTime=Math.max(0,Math.min(vid.duration||0,vid.currentTime+d/30))}
+function addEv(n){
+  if(!needDataTime())return;const s=curTimeS(),t=clk(s);
+  const ex=S.rows.find(r=>r.n===n);push();
+  if(ex&&!MULTI.has(n)&&$('repl').checked){const old=ex.t;ex.t=t;save();render();msg(n+' を '+(old||'未入力')+' → '+t+' に置き換えました')}
+  else{S.rows.push({id:S.seq++,n,t,memo:''});save();render();msg(n+' を '+t+' で記録しました')}
+}
+$('evg').innerHTML=ITEMS.map(n=>'<button data-n="'+n+'" style="background:'+KC[kind(n)]+'">'+n+'</button>').join('');
+$('evg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addEv(b.dataset.n)});
+$('cT').addEventListener('click',ccfTap);$('cE').addEventListener('click',ccfEnd);$('cDel').addEventListener('click',ccfDelPrev);
+$('fB').addEventListener('click',()=>frameStep(-1));$('fF').addEventListener('click',()=>frameStep(1));
+$('cSwap').addEventListener('click',()=>{push();const a=S.ccf;S.ccf=S.ccfPrev;S.ccfPrev=a;save();render();msg('CCFの記録を切り替えました')});
+$('rec2').addEventListener('toggle',()=>{document.body.classList.toggle('recmode',$('rec2').open);if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
+document.addEventListener('click',e=>{const b=e.target.closest('#rec2 button,.ctrl button');if(b)setTimeout(()=>b.blur(),0)});
+function recPanel(){
+  if(!M)return;const s=curTimeS(),st=ccfModeState(s),b=$('cT');b.dataset.st=st.k;
+  b.innerHTML={pre:'CCF 測定開始',on:'圧迫中 → 中断',off:'中断中 → 再開',post:'測定終了後（押すと再開）'}[st.k]+' <kbd>C</kbd>';
+  const C=!M.empty?M.C:null;
+  $('cInfo').textContent=S.ccf&&S.ccf.ev&&S.ccf.ev.length?('CCFの記録：'+(S.ccf.src==='video'?'動画から取った記録':'現場の記録')+'　タップ '+S.ccf.ev.length+'回'+(S.ccf.end?'（測定終了あり）':'（測定終了なし）')+(C?'　CCF '+pct(C.ccf):'')):'CCFの記録はまだありません。';
+  const pr=S.ccfPrev&&S.ccfPrev.ev&&S.ccfPrev.ev.length;$('prevRow').style.display=pr?'flex':'none';
+  if(pr){const P=ccfOf(S.ccfPrev);$('prevInfo').textContent='比較：'+(S.ccfPrev.src==='video'?'動画から取った記録':'現場の記録')+' CCF '+pct(P&&P.ccf)+'（中断 '+(P?P.pauses.length:0)+'回、最長 '+(P?Math.round(P.maxP):0)+'秒）　⇔　いま表示中 CCF '+pct(C&&C.ccf);
+    $('cSwap').textContent=S.ccfPrev.src==='video'?'動画から取った記録に切り替える':'現場の記録に戻す'}
+}
 // 保存
 $('bSave').addEventListener('click',async()=>{
   const data=JSON.stringify({app:'ems-tl-case',v:1,appVersion:'review-1',exported:Date.now(),date:S.date,no:S.no,
-    rows:sorted().map(x=>({n:x.r.n,t:x.r.t||'',memo:x.r.memo||''})),ccf:S.ccf?{ev:S.ccf.ev.map(e=>[e.t,e.on?1:0]),end:S.ccf.end,off:S.ccf.off||0,src:S.ccf.src||''}:null,vid:S.vid},null,1);
+    rows:sorted().map(x=>({n:x.r.n,t:x.r.t||'',memo:x.r.memo||''})),ccf:packC(S.ccf),ccfPrev:packC(S.ccfPrev),vid:S.vid},null,1);
   const name='救急事案_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_編集.json';
   try{
     if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:'事案データ',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(data);await w.close();msg('保存しました');return}
@@ -2366,9 +2459,9 @@ $('bAll').addEventListener('click',()=>{if(vFile)setRangeV(0,vid.duration)});
 
 let cancelX=false;
 $('bXc').addEventListener('click',()=>{cancelX=true});
-async function pickVideoCodec(W,H){
-  const list=W>=1920?['avc1.640028','avc1.4d0028','avc1.42E028','vp09.00.40.08']:['avc1.64001f','avc1.4d401f','avc1.42001f','vp09.00.31.08'];
-  for(const codec of list){const cfg={codec,width:W,height:H,bitrate:W>=1920?5e6:2.5e6,framerate:30};if(codec.startsWith('avc1'))cfg.avc={format:'avc'};
+async function pickVideoCodec(W,H,br){
+  const big=W*H>921600,list=big?['avc1.640028','avc1.4d0028','avc1.42E028','vp09.00.40.08']:['avc1.64001f','avc1.4d401f','avc1.42001f','vp09.00.31.08'];
+  for(const codec of list){const cfg={codec,width:W,height:H,bitrate:br||(big?5e6:2.5e6),framerate:30};if(codec.startsWith('avc1'))cfg.avc={format:'avc'};
     try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}
   return null;
 }
@@ -2376,18 +2469,24 @@ async function pickAudio(sr,ch){
   for(const codec of ['mp4a.40.2','opus']){const cfg={codec,sampleRate:sr,numberOfChannels:ch,bitrate:96000};try{const r=await AudioEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}
   return null;
 }
-$('bX').addEventListener('click',async()=>{
+function cutName(a){
+  const m=(S.vid.name||'').match(/(\d{8})[_-]\d{6}/),d=m?m[1]:(S.date||'').replace(/-/g,'');
+  let t=((S.vid.sod+a)%86400+86400)%86400;const i=Math.floor(t),ms=Math.round((t-i)*1000)%1000;
+  return '救急動画_'+d+'_'+pad(Math.floor(i/3600))+pad(Math.floor(i%3600/60))+pad(i%60)+'_'+String(ms).padStart(3,'0')+'.mp4';
+}
+$('bX').addEventListener('click',()=>doExport(false));$('bXr').addEventListener('click',()=>doExport(true));
+async function doExport(raw){
   if(exporting)return;
   if(!vFile||!S.vid){msg('先に動画を開いてください');return}
   if(!window.VideoEncoder||!window.Mp4Muxer||!('requestVideoFrameCallback' in HTMLVideoElement.prototype)){msg('このブラウザは書き出しに対応していません。Chrome か Edge を使ってください');return}
   let[a,b]=rangeVals();if(a==null)a=0;if(b==null)b=vid.duration;a=Math.max(0,a);b=Math.min(vid.duration,b);
   if(!(b-a>=1)){msg('書き出す範囲が正しくありません');return}
-  const[W,H]=$('xq').value==='720'?[1280,720]:[1920,1080];
-  const vcfg=await pickVideoCodec(W,H);if(!vcfg){msg('この環境では動画の書き出しができません');return}
-  const name='検証用_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_'+clk(vS0()+a).replace(/:/g,'')+'.mp4';
-  let fileStream=null;
-  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'MP4動画',accept:{'video/mp4':['.mp4']}}]});fileStream=await h.createWritable()}catch(e){if(e&&e.name==='AbortError')return}}
-  exporting=true;cancelX=false;vid.pause();$('bX').disabled=true;$('bXc').disabled=false;$('prog').style.display='block';$('xs').textContent='準備中…';
+  const ev2=x=>Math.max(2,Math.round(x/2)*2),[W,H]=raw?[ev2(vid.videoWidth),ev2(vid.videoHeight)]:($('xq').value==='720'?[1280,720]:[1920,1080]);
+  const vcfg=await pickVideoCodec(W,H,raw?(W*H>921600?4e6:2e6):0);if(!vcfg){msg('この環境では動画の書き出しができません');return}
+  const name=raw?cutName(a):'検証用_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_'+clk(vS0()+a).replace(/:/g,'')+'.mp4';
+  let fileStream=null,fh=null;
+  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'MP4動画',accept:{'video/mp4':['.mp4']}}]});fh=h;fileStream=await h.createWritable()}catch(e){if(e&&e.name==='AbortError')return}}
+  exporting=true;cancelX=false;vid.pause();$('bX').disabled=$('bXr').disabled=true;$('bXc').disabled=false;$('prog').style.display='block';$('xs').textContent='準備中…';
   let abuf=null,acfg=null;
   try{
     if($('xau').checked){
@@ -2408,7 +2507,7 @@ $('bX').addEventListener('click',async()=>{
       while(apos<upto-1e-6){const i0=Math.round(apos*sr),n=Math.min(blk,Math.round(upto*sr)-i0,abuf.length-i0);if(n<=0)break;
         const data=new Float32Array(n*ch);for(let c=0;c<ch;c++)data.set(abuf.getChannelData(c).subarray(i0,i0+n),c*n);
         const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:ch,timestamp:Math.round((i0/sr-a)*1e6),data});aenc.encode(ad);ad.close();apos=(i0+n)/sr}};
-    const out=W===1920?cv:Object.assign(document.createElement('canvas'),{width:W,height:H}),og=out.getContext('2d');
+    const out=!raw&&W===1920?cv:Object.assign(document.createElement('canvas'),{width:W,height:H}),og=out.getContext('2d');
     // 開始位置へ
     vid.muted=true;await new Promise(r=>{vid.addEventListener('seeked',r,{once:true});vid.currentTime=a});
     let last=-1,n=0,slow=0,rate=+$('xr').value;vid.playbackRate=rate;
@@ -2422,7 +2521,7 @@ $('bX').addEventListener('click',async()=>{
         if(t>=b-1e-3){fin();return}
         if(t>last+1e-4&&t>=a-1e-3){
           if(last>=0&&t-last>2.2/30&&rate>1){slow++;if(slow>8){rate=1;vid.playbackRate=1}}
-          last=t;drawFrame(vS0()+t);if(out!==cv)og.drawImage(cv,0,0,W,H);
+          last=t;if(raw){og.drawImage(vid,0,0,W,H);if(n%15===0)drawFrame(vS0()+t)}else{drawFrame(vS0()+t);if(out!==cv)og.drawImage(cv,0,0,W,H)}
           const fr=new VideoFrame(out,{timestamp:Math.round((t-a)*1e6),duration:Math.round(1e6/30)});venc.encode(fr,{keyFrame:n%60===0});fr.close();n++;feedAudio(t);
           const p=(t-a)/(b-a);$('prog').firstElementChild.style.width=(p*100).toFixed(1)+'%';
           const el=(performance.now()-t0)/1000;$('xs').textContent='書き出し中… '+Math.floor(p*100)+'%（残り約'+fmtS(p>0.02?el/p*(1-p):0)+'）';
@@ -2437,10 +2536,14 @@ $('bX').addEventListener('click',async()=>{
     feedAudio(b);await venc.flush();if(aenc)await aenc.flush();muxer.finalize();
     if(fileStream)await fileStream.close();
     else{const u=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'})),x=document.createElement('a');x.href=u;x.download=name;x.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-    $('prog').firstElementChild.style.width='100%';$('xs').textContent='完了（'+n+'コマ、'+fmtS((performance.now()-t0)/1000)+'）';msg('検証用動画を書き出しました');
+    $('prog').firstElementChild.style.width='100%';$('xs').textContent='完了（'+n+'コマ、'+fmtS((performance.now()-t0)/1000)+'）';
+    if(!raw)msg('検証用動画を書き出しました');
+    else{msg('カットした動画を保存しました：'+name);
+      if(fh){const f=await fh.getFile();setTimeout(()=>{if(confirm('カットした動画（'+name+'）に切り替えて開きますか？\n（タイムラインの記録はそのまま使えます）'))openVideo(f)},50)}
+      else msg('カットした動画を保存しました（ダウンロード）。使うときは「動画を開く」で開いてください')}
   }catch(e){console.error(e);$('xs').textContent='';msg('書き出しに失敗しました：'+(e&&e.message||e));if(fileStream){try{await fileStream.abort()}catch(x){}}}
-  finally{exporting=false;vid.muted=false;vid.playbackRate=+$('rate').value;$('bX').disabled=false;$('bXc').disabled=true;setTimeout(()=>{$('prog').style.display='none'},3000);redraw()}
-});
+  finally{exporting=false;vid.muted=false;vid.playbackRate=+$('rate').value;$('bX').disabled=$('bXr').disabled=false;$('bXc').disabled=true;setTimeout(()=>{$('prog').style.display='none'},3000);redraw()}
+}
 
 render();
 if(S.vid)msg('前回の事案データを表示しています。動画（'+S.vid.name+'）を開くと再生できます');
