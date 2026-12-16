@@ -55,6 +55,7 @@ details.box>summary{cursor:pointer;font-size:15px;color:var(--main);list-style-p
 details.box[open]>summary{margin-bottom:8px}
 #cT{min-width:280px;min-height:56px;font-size:18px;font-weight:800;color:#2e7d32;background:#fff;border:3px solid #2e7d32;border-radius:10px}
 #cT[data-st=on]{background:#2e7d32;color:#fff}#cT[data-st=off]{background:#ef8f00;border-color:#ef8f00;color:#fff}#cT[data-st=post]{background:#9e9e9e;border-color:#9e9e9e;color:#fff}
+.box button.arm{background:#f5b400;border-color:#f5b400;color:#000}
 .evg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0}
 .evg button{min-height:40px;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;line-height:1.2;padding:2px 4px}
 kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:#fafafa;color:#333}
@@ -63,7 +64,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r3</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r5</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -98,6 +99,14 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
     <label class="hint"><input type="checkbox" id="repl" checked> 1回しかない項目（現着・接触など）は、押すと今の時刻に置き換える</label>
     <p class="hint">ボタンを押すと、画面に出ている場面の時刻で記録されます（押した瞬間の時計ではありません）。<kbd>C</kbd> で圧迫の開始／中断を切り替え。0.5倍で再生するか、止めてコマ送りすると正確に取れます。戻って押した場合も時刻順に並べ直します。動画からCCFを取り始めると、それまでのCCF（現場の記録）は比較用に残ります。</p>
   </details>
+  <details class="box" id="ed2"><summary><b>音声のピー・映像のぼかし（隠したい部分の加工）</b></summary>
+    <div class="row">区間　開始 <input id="ea" placeholder="0:00.0"> 〜 終了 <input id="eb" placeholder="0:00.0"> <button id="eA">今の位置を開始に</button><button id="eB">今の位置を終了に</button></div>
+    <div class="row"><button id="eBeep">🔊 この区間を「ピー」</button><button id="eMute">🔇 この区間を無音</button><button id="eBlur">▦ この区間にぼかし（範囲を描く）</button> 強さ <select id="eStr"><option value="0.02">弱</option><option value="0.035" selected>中</option><option value="0.05">強</option></select></div>
+    <p class="hint">ぼかし：区間を決めて「ぼかし」を押し、上の映像の上でドラッグして隠す範囲を囲みます。動く人や物は、区間を短く分けて何回かに分けて設定してください。設定はグラフの「動画」の行に印で出て、事案データに保存されます。</p>
+    <div id="edt"></div>
+    <div class="row"><label class="hint"><input type="checkbox" id="eShow" checked> 再生中と書き出し（検証用動画・カット）に反映する</label></div>
+    <p class="hint">元の動画ファイルそのものは変わりません。共有するときは、加工を反映して書き出した動画を使ってください。</p>
+  </details>
   <div class="cols">
     <div>
       <div class="box">
@@ -127,7 +136,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
           <label><input type="checkbox" id="xau" checked> 音声を入れる</label></div>
         <div class="row"><button id="bX" class="pri">検証用動画を書き出す</button><button id="bXr">元の動画をカット（映像と音声だけ）</button><button id="bXc" disabled>中止</button><span id="xs"></span></div>
         <div id="prog"><i></i></div>
-        <p class="hint">「元の動画をカット」は、指定した範囲だけの動画を新しいファイルとして作ります（元の動画は残ります）。ファイル名に新しい開始時刻が入るので、時刻合わせはそのまま合います。Chrome または Edge で使ってください。書き出し中はこの画面を前面に出したままにしてください。</p>
+        <p class="hint">形式は自動で選びます。H.264とAACが作れるパソコンではMP4、作れない場合はWebM（Windowsのメディアプレーヤー・VLC・Chromeで再生可）になります。完了の表示で形式を確認できます。「元の動画をカット」は、指定した範囲だけの動画を新しいファイルとして作ります（元の動画は残ります）。ファイル名に新しい開始時刻が入るので、時刻合わせはそのまま合います。Chrome または Edge で使ってください。書き出し中はこの画面を前面に出したままにしてください。</p>
       </div>
     </div>
   </div>
@@ -2064,6 +2073,1505 @@ If you want to offset all timestamps of a track such that the first one is zero,
 })();
 if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, Mp4Muxer)
 
+/*! webm-muxer (https://github.com/Vanilagy/webm-muxer)
+MIT License
+
+Copyright (c) 2022 Vanilagy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+"use strict";
+var WebMMuxer = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var __accessCheck = (obj, member, msg) => {
+    if (!member.has(obj))
+      throw TypeError("Cannot " + msg);
+  };
+  var __privateGet = (obj, member, getter) => {
+    __accessCheck(obj, member, "read from private field");
+    return getter ? getter.call(obj) : member.get(obj);
+  };
+  var __privateAdd = (obj, member, value) => {
+    if (member.has(obj))
+      throw TypeError("Cannot add the same private member more than once");
+    member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
+  };
+  var __privateSet = (obj, member, value, setter) => {
+    __accessCheck(obj, member, "write to private field");
+    setter ? setter.call(obj, value) : member.set(obj, value);
+    return value;
+  };
+  var __privateMethod = (obj, member, method) => {
+    __accessCheck(obj, member, "access private method");
+    return method;
+  };
+
+  // src/index.ts
+  var src_exports = {};
+  __export(src_exports, {
+    ArrayBufferTarget: () => ArrayBufferTarget,
+    FileSystemWritableFileStreamTarget: () => FileSystemWritableFileStreamTarget,
+    Muxer: () => Muxer,
+    StreamTarget: () => StreamTarget,
+    SubtitleEncoder: () => SubtitleEncoder
+  });
+
+  // src/ebml.ts
+  var EBMLFloat32 = class {
+    constructor(value) {
+      this.value = value;
+    }
+  };
+  var EBMLFloat64 = class {
+    constructor(value) {
+      this.value = value;
+    }
+  };
+  var measureUnsignedInt = (value) => {
+    if (value < 1 << 8) {
+      return 1;
+    } else if (value < 1 << 16) {
+      return 2;
+    } else if (value < 1 << 24) {
+      return 3;
+    } else if (value < 2 ** 32) {
+      return 4;
+    } else if (value < 2 ** 40) {
+      return 5;
+    } else {
+      return 6;
+    }
+  };
+  var measureEBMLVarInt = (value) => {
+    if (value < (1 << 7) - 1) {
+      return 1;
+    } else if (value < (1 << 14) - 1) {
+      return 2;
+    } else if (value < (1 << 21) - 1) {
+      return 3;
+    } else if (value < (1 << 28) - 1) {
+      return 4;
+    } else if (value < 2 ** 35 - 1) {
+      return 5;
+    } else if (value < 2 ** 42 - 1) {
+      return 6;
+    } else {
+      throw new Error("EBML VINT size not supported " + value);
+    }
+  };
+
+  // src/misc.ts
+  var readBits = (bytes, start, end) => {
+    let result = 0;
+    for (let i = start; i < end; i++) {
+      let byteIndex = Math.floor(i / 8);
+      let byte = bytes[byteIndex];
+      let bitIndex = 7 - (i & 7);
+      let bit = (byte & 1 << bitIndex) >> bitIndex;
+      result <<= 1;
+      result |= bit;
+    }
+    return result;
+  };
+  var writeBits = (bytes, start, end, value) => {
+    for (let i = start; i < end; i++) {
+      let byteIndex = Math.floor(i / 8);
+      let byte = bytes[byteIndex];
+      let bitIndex = 7 - (i & 7);
+      byte &= ~(1 << bitIndex);
+      byte |= (value & 1 << end - i - 1) >> end - i - 1 << bitIndex;
+      bytes[byteIndex] = byte;
+    }
+  };
+
+  // src/target.ts
+  var isTarget = Symbol("isTarget");
+  var Target = class {
+  };
+  isTarget;
+  var ArrayBufferTarget = class extends Target {
+    constructor() {
+      super(...arguments);
+      this.buffer = null;
+    }
+  };
+  var StreamTarget = class extends Target {
+    constructor(options) {
+      super();
+      this.options = options;
+      if (typeof options !== "object") {
+        throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");
+      }
+      if (options.onData) {
+        if (typeof options.onData !== "function") {
+          throw new TypeError("options.onData, when provided, must be a function.");
+        }
+        if (options.onData.length < 2) {
+          throw new TypeError(
+            "options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs."
+          );
+        }
+      }
+      if (options.onHeader && typeof options.onHeader !== "function") {
+        throw new TypeError("options.onHeader, when provided, must be a function.");
+      }
+      if (options.onCluster && typeof options.onCluster !== "function") {
+        throw new TypeError("options.onCluster, when provided, must be a function.");
+      }
+      if (options.chunked !== void 0 && typeof options.chunked !== "boolean") {
+        throw new TypeError("options.chunked, when provided, must be a boolean.");
+      }
+      if (options.chunkSize !== void 0 && (!Number.isInteger(options.chunkSize) || options.chunkSize < 1024)) {
+        throw new TypeError("options.chunkSize, when provided, must be an integer and not smaller than 1024.");
+      }
+    }
+  };
+  var FileSystemWritableFileStreamTarget = class extends Target {
+    constructor(stream, options) {
+      super();
+      this.stream = stream;
+      this.options = options;
+      if (!(stream instanceof FileSystemWritableFileStream)) {
+        throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");
+      }
+      if (options !== void 0 && typeof options !== "object") {
+        throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");
+      }
+      if (options) {
+        if (options.chunkSize !== void 0 && (!Number.isInteger(options.chunkSize) || options.chunkSize <= 0)) {
+          throw new TypeError("options.chunkSize, when provided, must be a positive integer");
+        }
+      }
+    }
+  };
+
+  // src/writer.ts
+  var _helper, _helperView, _writeByte, writeByte_fn, _writeFloat32, writeFloat32_fn, _writeFloat64, writeFloat64_fn, _writeUnsignedInt, writeUnsignedInt_fn, _writeString, writeString_fn;
+  var Writer = class {
+    constructor() {
+      __privateAdd(this, _writeByte);
+      __privateAdd(this, _writeFloat32);
+      __privateAdd(this, _writeFloat64);
+      __privateAdd(this, _writeUnsignedInt);
+      __privateAdd(this, _writeString);
+      this.pos = 0;
+      __privateAdd(this, _helper, new Uint8Array(8));
+      __privateAdd(this, _helperView, new DataView(__privateGet(this, _helper).buffer));
+      this.offsets = /* @__PURE__ */ new WeakMap();
+      this.dataOffsets = /* @__PURE__ */ new WeakMap();
+    }
+    seek(newPos) {
+      this.pos = newPos;
+    }
+    writeEBMLVarInt(value, width = measureEBMLVarInt(value)) {
+      let pos = 0;
+      switch (width) {
+        case 1:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 7 | value);
+          break;
+        case 2:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 6 | value >> 8);
+          __privateGet(this, _helperView).setUint8(pos++, value);
+          break;
+        case 3:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 5 | value >> 16);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 8);
+          __privateGet(this, _helperView).setUint8(pos++, value);
+          break;
+        case 4:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 4 | value >> 24);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 16);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 8);
+          __privateGet(this, _helperView).setUint8(pos++, value);
+          break;
+        case 5:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 3 | value / 2 ** 32 & 7);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 24);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 16);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 8);
+          __privateGet(this, _helperView).setUint8(pos++, value);
+          break;
+        case 6:
+          __privateGet(this, _helperView).setUint8(pos++, 1 << 2 | value / 2 ** 40 & 3);
+          __privateGet(this, _helperView).setUint8(pos++, value / 2 ** 32 | 0);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 24);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 16);
+          __privateGet(this, _helperView).setUint8(pos++, value >> 8);
+          __privateGet(this, _helperView).setUint8(pos++, value);
+          break;
+        default:
+          throw new Error("Bad EBML VINT size " + width);
+      }
+      this.write(__privateGet(this, _helper).subarray(0, pos));
+    }
+    writeEBML(data) {
+      if (data === null)
+        return;
+      if (data instanceof Uint8Array) {
+        this.write(data);
+      } else if (Array.isArray(data)) {
+        for (let elem of data) {
+          this.writeEBML(elem);
+        }
+      } else {
+        this.offsets.set(data, this.pos);
+        __privateMethod(this, _writeUnsignedInt, writeUnsignedInt_fn).call(this, data.id);
+        if (Array.isArray(data.data)) {
+          let sizePos = this.pos;
+          let sizeSize = data.size === -1 ? 1 : data.size ?? 4;
+          if (data.size === -1) {
+            __privateMethod(this, _writeByte, writeByte_fn).call(this, 255);
+          } else {
+            this.seek(this.pos + sizeSize);
+          }
+          let startPos = this.pos;
+          this.dataOffsets.set(data, startPos);
+          this.writeEBML(data.data);
+          if (data.size !== -1) {
+            let size = this.pos - startPos;
+            let endPos = this.pos;
+            this.seek(sizePos);
+            this.writeEBMLVarInt(size, sizeSize);
+            this.seek(endPos);
+          }
+        } else if (typeof data.data === "number") {
+          let size = data.size ?? measureUnsignedInt(data.data);
+          this.writeEBMLVarInt(size);
+          __privateMethod(this, _writeUnsignedInt, writeUnsignedInt_fn).call(this, data.data, size);
+        } else if (typeof data.data === "string") {
+          this.writeEBMLVarInt(data.data.length);
+          __privateMethod(this, _writeString, writeString_fn).call(this, data.data);
+        } else if (data.data instanceof Uint8Array) {
+          this.writeEBMLVarInt(data.data.byteLength, data.size);
+          this.write(data.data);
+        } else if (data.data instanceof EBMLFloat32) {
+          this.writeEBMLVarInt(4);
+          __privateMethod(this, _writeFloat32, writeFloat32_fn).call(this, data.data.value);
+        } else if (data.data instanceof EBMLFloat64) {
+          this.writeEBMLVarInt(8);
+          __privateMethod(this, _writeFloat64, writeFloat64_fn).call(this, data.data.value);
+        }
+      }
+    }
+  };
+  _helper = new WeakMap();
+  _helperView = new WeakMap();
+  _writeByte = new WeakSet();
+  writeByte_fn = function(value) {
+    __privateGet(this, _helperView).setUint8(0, value);
+    this.write(__privateGet(this, _helper).subarray(0, 1));
+  };
+  _writeFloat32 = new WeakSet();
+  writeFloat32_fn = function(value) {
+    __privateGet(this, _helperView).setFloat32(0, value, false);
+    this.write(__privateGet(this, _helper).subarray(0, 4));
+  };
+  _writeFloat64 = new WeakSet();
+  writeFloat64_fn = function(value) {
+    __privateGet(this, _helperView).setFloat64(0, value, false);
+    this.write(__privateGet(this, _helper));
+  };
+  _writeUnsignedInt = new WeakSet();
+  writeUnsignedInt_fn = function(value, width = measureUnsignedInt(value)) {
+    let pos = 0;
+    switch (width) {
+      case 6:
+        __privateGet(this, _helperView).setUint8(pos++, value / 2 ** 40 | 0);
+      case 5:
+        __privateGet(this, _helperView).setUint8(pos++, value / 2 ** 32 | 0);
+      case 4:
+        __privateGet(this, _helperView).setUint8(pos++, value >> 24);
+      case 3:
+        __privateGet(this, _helperView).setUint8(pos++, value >> 16);
+      case 2:
+        __privateGet(this, _helperView).setUint8(pos++, value >> 8);
+      case 1:
+        __privateGet(this, _helperView).setUint8(pos++, value);
+        break;
+      default:
+        throw new Error("Bad UINT size " + width);
+    }
+    this.write(__privateGet(this, _helper).subarray(0, pos));
+  };
+  _writeString = new WeakSet();
+  writeString_fn = function(str) {
+    this.write(new Uint8Array(str.split("").map((x) => x.charCodeAt(0))));
+  };
+  var _target, _buffer, _bytes, _ensureSize, ensureSize_fn;
+  var ArrayBufferTargetWriter = class extends Writer {
+    constructor(target) {
+      super();
+      __privateAdd(this, _ensureSize);
+      __privateAdd(this, _target, void 0);
+      __privateAdd(this, _buffer, new ArrayBuffer(2 ** 16));
+      __privateAdd(this, _bytes, new Uint8Array(__privateGet(this, _buffer)));
+      __privateSet(this, _target, target);
+    }
+    write(data) {
+      __privateMethod(this, _ensureSize, ensureSize_fn).call(this, this.pos + data.byteLength);
+      __privateGet(this, _bytes).set(data, this.pos);
+      this.pos += data.byteLength;
+    }
+    finalize() {
+      __privateMethod(this, _ensureSize, ensureSize_fn).call(this, this.pos);
+      __privateGet(this, _target).buffer = __privateGet(this, _buffer).slice(0, this.pos);
+    }
+  };
+  _target = new WeakMap();
+  _buffer = new WeakMap();
+  _bytes = new WeakMap();
+  _ensureSize = new WeakSet();
+  ensureSize_fn = function(size) {
+    let newLength = __privateGet(this, _buffer).byteLength;
+    while (newLength < size)
+      newLength *= 2;
+    if (newLength === __privateGet(this, _buffer).byteLength)
+      return;
+    let newBuffer = new ArrayBuffer(newLength);
+    let newBytes = new Uint8Array(newBuffer);
+    newBytes.set(__privateGet(this, _bytes), 0);
+    __privateSet(this, _buffer, newBuffer);
+    __privateSet(this, _bytes, newBytes);
+  };
+  var _trackingWrites, _trackedWrites, _trackedStart, _trackedEnd;
+  var BaseStreamTargetWriter = class extends Writer {
+    constructor(target) {
+      super();
+      this.target = target;
+      __privateAdd(this, _trackingWrites, false);
+      __privateAdd(this, _trackedWrites, void 0);
+      __privateAdd(this, _trackedStart, void 0);
+      __privateAdd(this, _trackedEnd, void 0);
+    }
+    write(data) {
+      if (!__privateGet(this, _trackingWrites))
+        return;
+      let pos = this.pos;
+      if (pos < __privateGet(this, _trackedStart)) {
+        if (pos + data.byteLength <= __privateGet(this, _trackedStart))
+          return;
+        data = data.subarray(__privateGet(this, _trackedStart) - pos);
+        pos = 0;
+      }
+      let neededSize = pos + data.byteLength - __privateGet(this, _trackedStart);
+      let newLength = __privateGet(this, _trackedWrites).byteLength;
+      while (newLength < neededSize)
+        newLength *= 2;
+      if (newLength !== __privateGet(this, _trackedWrites).byteLength) {
+        let copy = new Uint8Array(newLength);
+        copy.set(__privateGet(this, _trackedWrites), 0);
+        __privateSet(this, _trackedWrites, copy);
+      }
+      __privateGet(this, _trackedWrites).set(data, pos - __privateGet(this, _trackedStart));
+      __privateSet(this, _trackedEnd, Math.max(__privateGet(this, _trackedEnd), pos + data.byteLength));
+    }
+    startTrackingWrites() {
+      __privateSet(this, _trackingWrites, true);
+      __privateSet(this, _trackedWrites, new Uint8Array(2 ** 10));
+      __privateSet(this, _trackedStart, this.pos);
+      __privateSet(this, _trackedEnd, this.pos);
+    }
+    getTrackedWrites() {
+      if (!__privateGet(this, _trackingWrites)) {
+        throw new Error("Can't get tracked writes since nothing was tracked.");
+      }
+      let slice = __privateGet(this, _trackedWrites).subarray(0, __privateGet(this, _trackedEnd) - __privateGet(this, _trackedStart));
+      let result = {
+        data: slice,
+        start: __privateGet(this, _trackedStart),
+        end: __privateGet(this, _trackedEnd)
+      };
+      __privateSet(this, _trackedWrites, void 0);
+      __privateSet(this, _trackingWrites, false);
+      return result;
+    }
+  };
+  _trackingWrites = new WeakMap();
+  _trackedWrites = new WeakMap();
+  _trackedStart = new WeakMap();
+  _trackedEnd = new WeakMap();
+  var DEFAULT_CHUNK_SIZE = 2 ** 24;
+  var MAX_CHUNKS_AT_ONCE = 2;
+  var _sections, _lastFlushEnd, _ensureMonotonicity, _chunked, _chunkSize, _chunks, _writeDataIntoChunks, writeDataIntoChunks_fn, _insertSectionIntoChunk, insertSectionIntoChunk_fn, _createChunk, createChunk_fn, _flushChunks, flushChunks_fn;
+  var StreamTargetWriter = class extends BaseStreamTargetWriter {
+    constructor(target, ensureMonotonicity) {
+      super(target);
+      __privateAdd(this, _writeDataIntoChunks);
+      __privateAdd(this, _insertSectionIntoChunk);
+      __privateAdd(this, _createChunk);
+      __privateAdd(this, _flushChunks);
+      __privateAdd(this, _sections, []);
+      __privateAdd(this, _lastFlushEnd, 0);
+      __privateAdd(this, _ensureMonotonicity, void 0);
+      __privateAdd(this, _chunked, void 0);
+      __privateAdd(this, _chunkSize, void 0);
+      __privateAdd(this, _chunks, []);
+      __privateSet(this, _ensureMonotonicity, ensureMonotonicity);
+      __privateSet(this, _chunked, target.options?.chunked ?? false);
+      __privateSet(this, _chunkSize, target.options?.chunkSize ?? DEFAULT_CHUNK_SIZE);
+    }
+    write(data) {
+      super.write(data);
+      __privateGet(this, _sections).push({
+        data: data.slice(),
+        start: this.pos
+      });
+      this.pos += data.byteLength;
+    }
+    flush() {
+      if (__privateGet(this, _sections).length === 0)
+        return;
+      let chunks = [];
+      let sorted = [...__privateGet(this, _sections)].sort((a, b) => a.start - b.start);
+      chunks.push({
+        start: sorted[0].start,
+        size: sorted[0].data.byteLength
+      });
+      for (let i = 1; i < sorted.length; i++) {
+        let lastChunk = chunks[chunks.length - 1];
+        let section = sorted[i];
+        if (section.start <= lastChunk.start + lastChunk.size) {
+          lastChunk.size = Math.max(lastChunk.size, section.start + section.data.byteLength - lastChunk.start);
+        } else {
+          chunks.push({
+            start: section.start,
+            size: section.data.byteLength
+          });
+        }
+      }
+      for (let chunk of chunks) {
+        chunk.data = new Uint8Array(chunk.size);
+        for (let section of __privateGet(this, _sections)) {
+          if (chunk.start <= section.start && section.start < chunk.start + chunk.size) {
+            chunk.data.set(section.data, section.start - chunk.start);
+          }
+        }
+        if (__privateGet(this, _chunked)) {
+          __privateMethod(this, _writeDataIntoChunks, writeDataIntoChunks_fn).call(this, chunk.data, chunk.start);
+          __privateMethod(this, _flushChunks, flushChunks_fn).call(this);
+        } else {
+          if (__privateGet(this, _ensureMonotonicity) && chunk.start < __privateGet(this, _lastFlushEnd)) {
+            throw new Error("Internal error: Monotonicity violation.");
+          }
+          this.target.options.onData?.(chunk.data, chunk.start);
+          __privateSet(this, _lastFlushEnd, chunk.start + chunk.data.byteLength);
+        }
+      }
+      __privateGet(this, _sections).length = 0;
+    }
+    finalize() {
+      if (__privateGet(this, _chunked)) {
+        __privateMethod(this, _flushChunks, flushChunks_fn).call(this, true);
+      }
+    }
+  };
+  _sections = new WeakMap();
+  _lastFlushEnd = new WeakMap();
+  _ensureMonotonicity = new WeakMap();
+  _chunked = new WeakMap();
+  _chunkSize = new WeakMap();
+  _chunks = new WeakMap();
+  _writeDataIntoChunks = new WeakSet();
+  writeDataIntoChunks_fn = function(data, position) {
+    let chunkIndex = __privateGet(this, _chunks).findIndex((x) => x.start <= position && position < x.start + __privateGet(this, _chunkSize));
+    if (chunkIndex === -1)
+      chunkIndex = __privateMethod(this, _createChunk, createChunk_fn).call(this, position);
+    let chunk = __privateGet(this, _chunks)[chunkIndex];
+    let relativePosition = position - chunk.start;
+    let toWrite = data.subarray(0, Math.min(__privateGet(this, _chunkSize) - relativePosition, data.byteLength));
+    chunk.data.set(toWrite, relativePosition);
+    let section = {
+      start: relativePosition,
+      end: relativePosition + toWrite.byteLength
+    };
+    __privateMethod(this, _insertSectionIntoChunk, insertSectionIntoChunk_fn).call(this, chunk, section);
+    if (chunk.written[0].start === 0 && chunk.written[0].end === __privateGet(this, _chunkSize)) {
+      chunk.shouldFlush = true;
+    }
+    if (__privateGet(this, _chunks).length > MAX_CHUNKS_AT_ONCE) {
+      for (let i = 0; i < __privateGet(this, _chunks).length - 1; i++) {
+        __privateGet(this, _chunks)[i].shouldFlush = true;
+      }
+      __privateMethod(this, _flushChunks, flushChunks_fn).call(this);
+    }
+    if (toWrite.byteLength < data.byteLength) {
+      __privateMethod(this, _writeDataIntoChunks, writeDataIntoChunks_fn).call(this, data.subarray(toWrite.byteLength), position + toWrite.byteLength);
+    }
+  };
+  _insertSectionIntoChunk = new WeakSet();
+  insertSectionIntoChunk_fn = function(chunk, section) {
+    let low = 0;
+    let high = chunk.written.length - 1;
+    let index = -1;
+    while (low <= high) {
+      let mid = Math.floor(low + (high - low + 1) / 2);
+      if (chunk.written[mid].start <= section.start) {
+        low = mid + 1;
+        index = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    chunk.written.splice(index + 1, 0, section);
+    if (index === -1 || chunk.written[index].end < section.start)
+      index++;
+    while (index < chunk.written.length - 1 && chunk.written[index].end >= chunk.written[index + 1].start) {
+      chunk.written[index].end = Math.max(chunk.written[index].end, chunk.written[index + 1].end);
+      chunk.written.splice(index + 1, 1);
+    }
+  };
+  _createChunk = new WeakSet();
+  createChunk_fn = function(includesPosition) {
+    let start = Math.floor(includesPosition / __privateGet(this, _chunkSize)) * __privateGet(this, _chunkSize);
+    let chunk = {
+      start,
+      data: new Uint8Array(__privateGet(this, _chunkSize)),
+      written: [],
+      shouldFlush: false
+    };
+    __privateGet(this, _chunks).push(chunk);
+    __privateGet(this, _chunks).sort((a, b) => a.start - b.start);
+    return __privateGet(this, _chunks).indexOf(chunk);
+  };
+  _flushChunks = new WeakSet();
+  flushChunks_fn = function(force = false) {
+    for (let i = 0; i < __privateGet(this, _chunks).length; i++) {
+      let chunk = __privateGet(this, _chunks)[i];
+      if (!chunk.shouldFlush && !force)
+        continue;
+      for (let section of chunk.written) {
+        if (__privateGet(this, _ensureMonotonicity) && chunk.start + section.start < __privateGet(this, _lastFlushEnd)) {
+          throw new Error("Internal error: Monotonicity violation.");
+        }
+        this.target.options.onData?.(
+          chunk.data.subarray(section.start, section.end),
+          chunk.start + section.start
+        );
+        __privateSet(this, _lastFlushEnd, chunk.start + section.end);
+      }
+      __privateGet(this, _chunks).splice(i--, 1);
+    }
+  };
+  var FileSystemWritableFileStreamTargetWriter = class extends StreamTargetWriter {
+    constructor(target, ensureMonotonicity) {
+      super(new StreamTarget({
+        onData: (data, position) => target.stream.write({
+          type: "write",
+          data,
+          position
+        }),
+        chunked: true,
+        chunkSize: target.options?.chunkSize
+      }), ensureMonotonicity);
+    }
+  };
+
+  // src/muxer.ts
+  var VIDEO_TRACK_NUMBER = 1;
+  var AUDIO_TRACK_NUMBER = 2;
+  var SUBTITLE_TRACK_NUMBER = 3;
+  var VIDEO_TRACK_TYPE = 1;
+  var AUDIO_TRACK_TYPE = 2;
+  var SUBTITLE_TRACK_TYPE = 17;
+  var MAX_CHUNK_LENGTH_MS = 2 ** 15;
+  var CODEC_PRIVATE_MAX_SIZE = 2 ** 13;
+  var APP_NAME = "https://github.com/Vanilagy/webm-muxer";
+  var SEGMENT_SIZE_BYTES = 6;
+  var CLUSTER_SIZE_BYTES = 5;
+  var FIRST_TIMESTAMP_BEHAVIORS = ["strict", "offset", "permissive"];
+  var _options, _writer, _segment, _segmentInfo, _seekHead, _tracksElement, _segmentDuration, _colourElement, _videoCodecPrivate, _audioCodecPrivate, _subtitleCodecPrivate, _cues, _currentCluster, _currentClusterTimestamp, _duration, _videoChunkQueue, _audioChunkQueue, _subtitleChunkQueue, _firstVideoTimestamp, _firstAudioTimestamp, _lastVideoTimestamp, _lastAudioTimestamp, _lastSubtitleTimestamp, _colorSpace, _finalized, _validateOptions, validateOptions_fn, _createFileHeader, createFileHeader_fn, _writeEBMLHeader, writeEBMLHeader_fn, _createCodecPrivatePlaceholders, createCodecPrivatePlaceholders_fn, _createColourElement, createColourElement_fn, _createSeekHead, createSeekHead_fn, _createSegmentInfo, createSegmentInfo_fn, _createTracks, createTracks_fn, _createSegment, createSegment_fn, _createCues, createCues_fn, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn, _segmentDataOffset, segmentDataOffset_get, _writeVideoDecoderConfig, writeVideoDecoderConfig_fn, _fixVP9ColorSpace, fixVP9ColorSpace_fn, _writeSubtitleChunks, writeSubtitleChunks_fn, _createInternalChunk, createInternalChunk_fn, _validateTimestamp, validateTimestamp_fn, _writeBlock, writeBlock_fn, _createCodecPrivateElement, createCodecPrivateElement_fn, _writeCodecPrivate, writeCodecPrivate_fn, _createNewCluster, createNewCluster_fn, _finalizeCurrentCluster, finalizeCurrentCluster_fn, _ensureNotFinalized, ensureNotFinalized_fn;
+  var Muxer = class {
+    constructor(options) {
+      __privateAdd(this, _validateOptions);
+      __privateAdd(this, _createFileHeader);
+      __privateAdd(this, _writeEBMLHeader);
+      __privateAdd(this, _createCodecPrivatePlaceholders);
+      __privateAdd(this, _createColourElement);
+      __privateAdd(this, _createSeekHead);
+      __privateAdd(this, _createSegmentInfo);
+      __privateAdd(this, _createTracks);
+      __privateAdd(this, _createSegment);
+      __privateAdd(this, _createCues);
+      __privateAdd(this, _maybeFlushStreamingTargetWriter);
+      __privateAdd(this, _segmentDataOffset);
+      __privateAdd(this, _writeVideoDecoderConfig);
+      __privateAdd(this, _fixVP9ColorSpace);
+      __privateAdd(this, _writeSubtitleChunks);
+      __privateAdd(this, _createInternalChunk);
+      __privateAdd(this, _validateTimestamp);
+      __privateAdd(this, _writeBlock);
+      __privateAdd(this, _createCodecPrivateElement);
+      __privateAdd(this, _writeCodecPrivate);
+      __privateAdd(this, _createNewCluster);
+      __privateAdd(this, _finalizeCurrentCluster);
+      __privateAdd(this, _ensureNotFinalized);
+      __privateAdd(this, _options, void 0);
+      __privateAdd(this, _writer, void 0);
+      __privateAdd(this, _segment, void 0);
+      __privateAdd(this, _segmentInfo, void 0);
+      __privateAdd(this, _seekHead, void 0);
+      __privateAdd(this, _tracksElement, void 0);
+      __privateAdd(this, _segmentDuration, void 0);
+      __privateAdd(this, _colourElement, void 0);
+      __privateAdd(this, _videoCodecPrivate, void 0);
+      __privateAdd(this, _audioCodecPrivate, void 0);
+      __privateAdd(this, _subtitleCodecPrivate, void 0);
+      __privateAdd(this, _cues, void 0);
+      __privateAdd(this, _currentCluster, void 0);
+      __privateAdd(this, _currentClusterTimestamp, void 0);
+      __privateAdd(this, _duration, 0);
+      __privateAdd(this, _videoChunkQueue, []);
+      __privateAdd(this, _audioChunkQueue, []);
+      __privateAdd(this, _subtitleChunkQueue, []);
+      __privateAdd(this, _firstVideoTimestamp, void 0);
+      __privateAdd(this, _firstAudioTimestamp, void 0);
+      __privateAdd(this, _lastVideoTimestamp, -1);
+      __privateAdd(this, _lastAudioTimestamp, -1);
+      __privateAdd(this, _lastSubtitleTimestamp, -1);
+      __privateAdd(this, _colorSpace, void 0);
+      __privateAdd(this, _finalized, false);
+      __privateMethod(this, _validateOptions, validateOptions_fn).call(this, options);
+      __privateSet(this, _options, {
+        type: "webm",
+        firstTimestampBehavior: "strict",
+        ...options
+      });
+      this.target = options.target;
+      let ensureMonotonicity = !!__privateGet(this, _options).streaming;
+      if (options.target instanceof ArrayBufferTarget) {
+        __privateSet(this, _writer, new ArrayBufferTargetWriter(options.target));
+      } else if (options.target instanceof StreamTarget) {
+        __privateSet(this, _writer, new StreamTargetWriter(options.target, ensureMonotonicity));
+      } else if (options.target instanceof FileSystemWritableFileStreamTarget) {
+        __privateSet(this, _writer, new FileSystemWritableFileStreamTargetWriter(options.target, ensureMonotonicity));
+      } else {
+        throw new Error(`Invalid target: ${options.target}`);
+      }
+      __privateMethod(this, _createFileHeader, createFileHeader_fn).call(this);
+    }
+    addVideoChunk(chunk, meta, timestamp) {
+      if (!(chunk instanceof EncodedVideoChunk)) {
+        throw new TypeError("addVideoChunk's first argument (chunk) must be of type EncodedVideoChunk.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");
+      }
+      if (timestamp !== void 0 && (!Number.isFinite(timestamp) || timestamp < 0)) {
+        throw new TypeError(
+          "addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number."
+        );
+      }
+      let data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      this.addVideoChunkRaw(data, chunk.type, timestamp ?? chunk.timestamp, meta);
+    }
+    addVideoChunkRaw(data, type, timestamp, meta) {
+      if (!(data instanceof Uint8Array)) {
+        throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");
+      }
+      if (type !== "key" && type !== "delta") {
+        throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");
+      }
+      if (!Number.isFinite(timestamp) || timestamp < 0) {
+        throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addVideoChunkRaw's fourth argument (meta), when provided, must be an object.");
+      }
+      __privateMethod(this, _ensureNotFinalized, ensureNotFinalized_fn).call(this);
+      if (!__privateGet(this, _options).video)
+        throw new Error("No video track declared.");
+      if (__privateGet(this, _firstVideoTimestamp) === void 0)
+        __privateSet(this, _firstVideoTimestamp, timestamp);
+      if (meta)
+        __privateMethod(this, _writeVideoDecoderConfig, writeVideoDecoderConfig_fn).call(this, meta);
+      let videoChunk = __privateMethod(this, _createInternalChunk, createInternalChunk_fn).call(this, data, type, timestamp, VIDEO_TRACK_NUMBER);
+      if (__privateGet(this, _options).video.codec === "V_VP9")
+        __privateMethod(this, _fixVP9ColorSpace, fixVP9ColorSpace_fn).call(this, videoChunk);
+      __privateSet(this, _lastVideoTimestamp, videoChunk.timestamp);
+      while (__privateGet(this, _audioChunkQueue).length > 0 && __privateGet(this, _audioChunkQueue)[0].timestamp <= videoChunk.timestamp) {
+        let audioChunk = __privateGet(this, _audioChunkQueue).shift();
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, audioChunk, false);
+      }
+      if (!__privateGet(this, _options).audio || videoChunk.timestamp <= __privateGet(this, _lastAudioTimestamp)) {
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, videoChunk, true);
+      } else {
+        __privateGet(this, _videoChunkQueue).push(videoChunk);
+      }
+      __privateMethod(this, _writeSubtitleChunks, writeSubtitleChunks_fn).call(this);
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+    }
+    addAudioChunk(chunk, meta, timestamp) {
+      if (!(chunk instanceof EncodedAudioChunk)) {
+        throw new TypeError("addAudioChunk's first argument (chunk) must be of type EncodedAudioChunk.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");
+      }
+      if (timestamp !== void 0 && (!Number.isFinite(timestamp) || timestamp < 0)) {
+        throw new TypeError(
+          "addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number."
+        );
+      }
+      let data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      this.addAudioChunkRaw(data, chunk.type, timestamp ?? chunk.timestamp, meta);
+    }
+    addAudioChunkRaw(data, type, timestamp, meta) {
+      if (!(data instanceof Uint8Array)) {
+        throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");
+      }
+      if (type !== "key" && type !== "delta") {
+        throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");
+      }
+      if (!Number.isFinite(timestamp) || timestamp < 0) {
+        throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addAudioChunkRaw's fourth argument (meta), when provided, must be an object.");
+      }
+      __privateMethod(this, _ensureNotFinalized, ensureNotFinalized_fn).call(this);
+      if (!__privateGet(this, _options).audio)
+        throw new Error("No audio track declared.");
+      if (__privateGet(this, _firstAudioTimestamp) === void 0)
+        __privateSet(this, _firstAudioTimestamp, timestamp);
+      if (meta?.decoderConfig) {
+        if (__privateGet(this, _options).streaming) {
+          __privateSet(this, _audioCodecPrivate, __privateMethod(this, _createCodecPrivateElement, createCodecPrivateElement_fn).call(this, meta.decoderConfig.description));
+        } else {
+          __privateMethod(this, _writeCodecPrivate, writeCodecPrivate_fn).call(this, __privateGet(this, _audioCodecPrivate), meta.decoderConfig.description);
+        }
+      }
+      let audioChunk = __privateMethod(this, _createInternalChunk, createInternalChunk_fn).call(this, data, type, timestamp, AUDIO_TRACK_NUMBER);
+      __privateSet(this, _lastAudioTimestamp, audioChunk.timestamp);
+      while (__privateGet(this, _videoChunkQueue).length > 0 && __privateGet(this, _videoChunkQueue)[0].timestamp <= audioChunk.timestamp) {
+        let videoChunk = __privateGet(this, _videoChunkQueue).shift();
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, videoChunk, true);
+      }
+      if (!__privateGet(this, _options).video || audioChunk.timestamp <= __privateGet(this, _lastVideoTimestamp)) {
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, audioChunk, !__privateGet(this, _options).video);
+      } else {
+        __privateGet(this, _audioChunkQueue).push(audioChunk);
+      }
+      __privateMethod(this, _writeSubtitleChunks, writeSubtitleChunks_fn).call(this);
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+    }
+    addSubtitleChunk(chunk, meta, timestamp) {
+      if (typeof chunk !== "object" || !chunk) {
+        throw new TypeError("addSubtitleChunk's first argument (chunk) must be an object.");
+      } else {
+        if (!(chunk.body instanceof Uint8Array)) {
+          throw new TypeError("body must be an instance of Uint8Array.");
+        }
+        if (!Number.isFinite(chunk.timestamp) || chunk.timestamp < 0) {
+          throw new TypeError("timestamp must be a non-negative real number.");
+        }
+        if (!Number.isFinite(chunk.duration) || chunk.duration < 0) {
+          throw new TypeError("duration must be a non-negative real number.");
+        }
+        if (chunk.additions && !(chunk.additions instanceof Uint8Array)) {
+          throw new TypeError("additions, when present, must be an instance of Uint8Array.");
+        }
+      }
+      if (typeof meta !== "object") {
+        throw new TypeError("addSubtitleChunk's second argument (meta) must be an object.");
+      }
+      __privateMethod(this, _ensureNotFinalized, ensureNotFinalized_fn).call(this);
+      if (!__privateGet(this, _options).subtitles)
+        throw new Error("No subtitle track declared.");
+      if (meta?.decoderConfig) {
+        if (__privateGet(this, _options).streaming) {
+          __privateSet(this, _subtitleCodecPrivate, __privateMethod(this, _createCodecPrivateElement, createCodecPrivateElement_fn).call(this, meta.decoderConfig.description));
+        } else {
+          __privateMethod(this, _writeCodecPrivate, writeCodecPrivate_fn).call(this, __privateGet(this, _subtitleCodecPrivate), meta.decoderConfig.description);
+        }
+      }
+      let subtitleChunk = __privateMethod(this, _createInternalChunk, createInternalChunk_fn).call(this, chunk.body, "key", timestamp ?? chunk.timestamp, SUBTITLE_TRACK_NUMBER, chunk.duration, chunk.additions);
+      __privateSet(this, _lastSubtitleTimestamp, subtitleChunk.timestamp);
+      __privateGet(this, _subtitleChunkQueue).push(subtitleChunk);
+      __privateMethod(this, _writeSubtitleChunks, writeSubtitleChunks_fn).call(this);
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+    }
+    finalize() {
+      if (__privateGet(this, _finalized)) {
+        throw new Error("Cannot finalize a muxer more than once.");
+      }
+      while (__privateGet(this, _videoChunkQueue).length > 0)
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, __privateGet(this, _videoChunkQueue).shift(), true);
+      while (__privateGet(this, _audioChunkQueue).length > 0)
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, __privateGet(this, _audioChunkQueue).shift(), true);
+      while (__privateGet(this, _subtitleChunkQueue).length > 0 && __privateGet(this, _subtitleChunkQueue)[0].timestamp <= __privateGet(this, _duration)) {
+        __privateMethod(this, _writeBlock, writeBlock_fn).call(this, __privateGet(this, _subtitleChunkQueue).shift(), false);
+      }
+      if (__privateGet(this, _currentCluster)) {
+        __privateMethod(this, _finalizeCurrentCluster, finalizeCurrentCluster_fn).call(this);
+      }
+      __privateGet(this, _writer).writeEBML(__privateGet(this, _cues));
+      if (!__privateGet(this, _options).streaming) {
+        let endPos = __privateGet(this, _writer).pos;
+        let segmentSize = __privateGet(this, _writer).pos - __privateGet(this, _segmentDataOffset, segmentDataOffset_get);
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(__privateGet(this, _segment)) + 4);
+        __privateGet(this, _writer).writeEBMLVarInt(segmentSize, SEGMENT_SIZE_BYTES);
+        __privateGet(this, _segmentDuration).data = new EBMLFloat64(__privateGet(this, _duration));
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(__privateGet(this, _segmentDuration)));
+        __privateGet(this, _writer).writeEBML(__privateGet(this, _segmentDuration));
+        __privateGet(this, _seekHead).data[0].data[1].data = __privateGet(this, _writer).offsets.get(__privateGet(this, _cues)) - __privateGet(this, _segmentDataOffset, segmentDataOffset_get);
+        __privateGet(this, _seekHead).data[1].data[1].data = __privateGet(this, _writer).offsets.get(__privateGet(this, _segmentInfo)) - __privateGet(this, _segmentDataOffset, segmentDataOffset_get);
+        __privateGet(this, _seekHead).data[2].data[1].data = __privateGet(this, _writer).offsets.get(__privateGet(this, _tracksElement)) - __privateGet(this, _segmentDataOffset, segmentDataOffset_get);
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(__privateGet(this, _seekHead)));
+        __privateGet(this, _writer).writeEBML(__privateGet(this, _seekHead));
+        __privateGet(this, _writer).seek(endPos);
+      }
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+      __privateGet(this, _writer).finalize();
+      __privateSet(this, _finalized, true);
+    }
+  };
+  _options = new WeakMap();
+  _writer = new WeakMap();
+  _segment = new WeakMap();
+  _segmentInfo = new WeakMap();
+  _seekHead = new WeakMap();
+  _tracksElement = new WeakMap();
+  _segmentDuration = new WeakMap();
+  _colourElement = new WeakMap();
+  _videoCodecPrivate = new WeakMap();
+  _audioCodecPrivate = new WeakMap();
+  _subtitleCodecPrivate = new WeakMap();
+  _cues = new WeakMap();
+  _currentCluster = new WeakMap();
+  _currentClusterTimestamp = new WeakMap();
+  _duration = new WeakMap();
+  _videoChunkQueue = new WeakMap();
+  _audioChunkQueue = new WeakMap();
+  _subtitleChunkQueue = new WeakMap();
+  _firstVideoTimestamp = new WeakMap();
+  _firstAudioTimestamp = new WeakMap();
+  _lastVideoTimestamp = new WeakMap();
+  _lastAudioTimestamp = new WeakMap();
+  _lastSubtitleTimestamp = new WeakMap();
+  _colorSpace = new WeakMap();
+  _finalized = new WeakMap();
+  _validateOptions = new WeakSet();
+  validateOptions_fn = function(options) {
+    if (typeof options !== "object") {
+      throw new TypeError("The muxer requires an options object to be passed to its constructor.");
+    }
+    if (!(options.target instanceof Target)) {
+      throw new TypeError("The target must be provided and an instance of Target.");
+    }
+    if (options.video) {
+      if (typeof options.video.codec !== "string") {
+        throw new TypeError(`Invalid video codec: ${options.video.codec}. Must be a string.`);
+      }
+      if (!Number.isInteger(options.video.width) || options.video.width <= 0) {
+        throw new TypeError(`Invalid video width: ${options.video.width}. Must be a positive integer.`);
+      }
+      if (!Number.isInteger(options.video.height) || options.video.height <= 0) {
+        throw new TypeError(`Invalid video height: ${options.video.height}. Must be a positive integer.`);
+      }
+      if (options.video.frameRate !== void 0) {
+        if (!Number.isFinite(options.video.frameRate) || options.video.frameRate <= 0) {
+          throw new TypeError(
+            `Invalid video frame rate: ${options.video.frameRate}. Must be a positive number.`
+          );
+        }
+      }
+      if (options.video.alpha !== void 0 && typeof options.video.alpha !== "boolean") {
+        throw new TypeError(`Invalid video alpha: ${options.video.alpha}. Must be a boolean.`);
+      }
+    }
+    if (options.audio) {
+      if (typeof options.audio.codec !== "string") {
+        throw new TypeError(`Invalid audio codec: ${options.audio.codec}. Must be a string.`);
+      }
+      if (!Number.isInteger(options.audio.numberOfChannels) || options.audio.numberOfChannels <= 0) {
+        throw new TypeError(
+          `Invalid number of audio channels: ${options.audio.numberOfChannels}. Must be a positive integer.`
+        );
+      }
+      if (!Number.isInteger(options.audio.sampleRate) || options.audio.sampleRate <= 0) {
+        throw new TypeError(
+          `Invalid audio sample rate: ${options.audio.sampleRate}. Must be a positive integer.`
+        );
+      }
+      if (options.audio.bitDepth !== void 0) {
+        if (!Number.isInteger(options.audio.bitDepth) || options.audio.bitDepth <= 0) {
+          throw new TypeError(
+            `Invalid audio bit depth: ${options.audio.bitDepth}. Must be a positive integer.`
+          );
+        }
+      }
+    }
+    if (options.subtitles) {
+      if (typeof options.subtitles.codec !== "string") {
+        throw new TypeError(`Invalid subtitles codec: ${options.subtitles.codec}. Must be a string.`);
+      }
+    }
+    if (options.type !== void 0 && !["webm", "matroska"].includes(options.type)) {
+      throw new TypeError(`Invalid type: ${options.type}. Must be 'webm' or 'matroska'.`);
+    }
+    if (options.firstTimestampBehavior && !FIRST_TIMESTAMP_BEHAVIORS.includes(options.firstTimestampBehavior)) {
+      throw new TypeError(`Invalid first timestamp behavior: ${options.firstTimestampBehavior}`);
+    }
+    if (options.streaming !== void 0 && typeof options.streaming !== "boolean") {
+      throw new TypeError(`Invalid streaming option: ${options.streaming}. Must be a boolean.`);
+    }
+  };
+  _createFileHeader = new WeakSet();
+  createFileHeader_fn = function() {
+    if (__privateGet(this, _writer) instanceof BaseStreamTargetWriter && __privateGet(this, _writer).target.options.onHeader) {
+      __privateGet(this, _writer).startTrackingWrites();
+    }
+    __privateMethod(this, _writeEBMLHeader, writeEBMLHeader_fn).call(this);
+    if (!__privateGet(this, _options).streaming) {
+      __privateMethod(this, _createSeekHead, createSeekHead_fn).call(this);
+    }
+    __privateMethod(this, _createSegmentInfo, createSegmentInfo_fn).call(this);
+    __privateMethod(this, _createCodecPrivatePlaceholders, createCodecPrivatePlaceholders_fn).call(this);
+    __privateMethod(this, _createColourElement, createColourElement_fn).call(this);
+    if (!__privateGet(this, _options).streaming) {
+      __privateMethod(this, _createTracks, createTracks_fn).call(this);
+      __privateMethod(this, _createSegment, createSegment_fn).call(this);
+    } else {
+    }
+    __privateMethod(this, _createCues, createCues_fn).call(this);
+    __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+  };
+  _writeEBMLHeader = new WeakSet();
+  writeEBMLHeader_fn = function() {
+    let ebmlHeader = { id: 440786851 /* EBML */, data: [
+      { id: 17030 /* EBMLVersion */, data: 1 },
+      { id: 17143 /* EBMLReadVersion */, data: 1 },
+      { id: 17138 /* EBMLMaxIDLength */, data: 4 },
+      { id: 17139 /* EBMLMaxSizeLength */, data: 8 },
+      { id: 17026 /* DocType */, data: __privateGet(this, _options).type ?? "webm" },
+      { id: 17031 /* DocTypeVersion */, data: 2 },
+      { id: 17029 /* DocTypeReadVersion */, data: 2 }
+    ] };
+    __privateGet(this, _writer).writeEBML(ebmlHeader);
+  };
+  _createCodecPrivatePlaceholders = new WeakSet();
+  createCodecPrivatePlaceholders_fn = function() {
+    __privateSet(this, _videoCodecPrivate, { id: 236 /* Void */, size: 4, data: new Uint8Array(CODEC_PRIVATE_MAX_SIZE) });
+    __privateSet(this, _audioCodecPrivate, { id: 236 /* Void */, size: 4, data: new Uint8Array(CODEC_PRIVATE_MAX_SIZE) });
+    __privateSet(this, _subtitleCodecPrivate, { id: 236 /* Void */, size: 4, data: new Uint8Array(CODEC_PRIVATE_MAX_SIZE) });
+  };
+  _createColourElement = new WeakSet();
+  createColourElement_fn = function() {
+    __privateSet(this, _colourElement, { id: 21936 /* Colour */, data: [
+      { id: 21937 /* MatrixCoefficients */, data: 2 },
+      { id: 21946 /* TransferCharacteristics */, data: 2 },
+      { id: 21947 /* Primaries */, data: 2 },
+      { id: 21945 /* Range */, data: 0 }
+    ] });
+  };
+  _createSeekHead = new WeakSet();
+  createSeekHead_fn = function() {
+    const kaxCues = new Uint8Array([28, 83, 187, 107]);
+    const kaxInfo = new Uint8Array([21, 73, 169, 102]);
+    const kaxTracks = new Uint8Array([22, 84, 174, 107]);
+    let seekHead = { id: 290298740 /* SeekHead */, data: [
+      { id: 19899 /* Seek */, data: [
+        { id: 21419 /* SeekID */, data: kaxCues },
+        { id: 21420 /* SeekPosition */, size: 5, data: 0 }
+      ] },
+      { id: 19899 /* Seek */, data: [
+        { id: 21419 /* SeekID */, data: kaxInfo },
+        { id: 21420 /* SeekPosition */, size: 5, data: 0 }
+      ] },
+      { id: 19899 /* Seek */, data: [
+        { id: 21419 /* SeekID */, data: kaxTracks },
+        { id: 21420 /* SeekPosition */, size: 5, data: 0 }
+      ] }
+    ] };
+    __privateSet(this, _seekHead, seekHead);
+  };
+  _createSegmentInfo = new WeakSet();
+  createSegmentInfo_fn = function() {
+    let segmentDuration = { id: 17545 /* Duration */, data: new EBMLFloat64(0) };
+    __privateSet(this, _segmentDuration, segmentDuration);
+    let segmentInfo = { id: 357149030 /* Info */, data: [
+      { id: 2807729 /* TimestampScale */, data: 1e6 },
+      { id: 19840 /* MuxingApp */, data: APP_NAME },
+      { id: 22337 /* WritingApp */, data: APP_NAME },
+      !__privateGet(this, _options).streaming ? segmentDuration : null
+    ] };
+    __privateSet(this, _segmentInfo, segmentInfo);
+  };
+  _createTracks = new WeakSet();
+  createTracks_fn = function() {
+    let tracksElement = { id: 374648427 /* Tracks */, data: [] };
+    __privateSet(this, _tracksElement, tracksElement);
+    if (__privateGet(this, _options).video) {
+      tracksElement.data.push({ id: 174 /* TrackEntry */, data: [
+        { id: 215 /* TrackNumber */, data: VIDEO_TRACK_NUMBER },
+        { id: 29637 /* TrackUID */, data: VIDEO_TRACK_NUMBER },
+        { id: 131 /* TrackType */, data: VIDEO_TRACK_TYPE },
+        { id: 134 /* CodecID */, data: __privateGet(this, _options).video.codec },
+        __privateGet(this, _videoCodecPrivate),
+        __privateGet(this, _options).video.frameRate ? { id: 2352003 /* DefaultDuration */, data: 1e9 / __privateGet(this, _options).video.frameRate } : null,
+        { id: 224 /* Video */, data: [
+          { id: 176 /* PixelWidth */, data: __privateGet(this, _options).video.width },
+          { id: 186 /* PixelHeight */, data: __privateGet(this, _options).video.height },
+          __privateGet(this, _options).video.alpha ? { id: 21440 /* AlphaMode */, data: 1 } : null,
+          __privateGet(this, _colourElement)
+        ] }
+      ] });
+    }
+    if (__privateGet(this, _options).audio) {
+      __privateSet(this, _audioCodecPrivate, __privateGet(this, _options).streaming ? __privateGet(this, _audioCodecPrivate) || null : { id: 236 /* Void */, size: 4, data: new Uint8Array(CODEC_PRIVATE_MAX_SIZE) });
+      tracksElement.data.push({ id: 174 /* TrackEntry */, data: [
+        { id: 215 /* TrackNumber */, data: AUDIO_TRACK_NUMBER },
+        { id: 29637 /* TrackUID */, data: AUDIO_TRACK_NUMBER },
+        { id: 131 /* TrackType */, data: AUDIO_TRACK_TYPE },
+        { id: 134 /* CodecID */, data: __privateGet(this, _options).audio.codec },
+        __privateGet(this, _audioCodecPrivate),
+        { id: 225 /* Audio */, data: [
+          { id: 181 /* SamplingFrequency */, data: new EBMLFloat32(__privateGet(this, _options).audio.sampleRate) },
+          { id: 159 /* Channels */, data: __privateGet(this, _options).audio.numberOfChannels },
+          __privateGet(this, _options).audio.bitDepth ? { id: 25188 /* BitDepth */, data: __privateGet(this, _options).audio.bitDepth } : null
+        ] }
+      ] });
+    }
+    if (__privateGet(this, _options).subtitles) {
+      tracksElement.data.push({ id: 174 /* TrackEntry */, data: [
+        { id: 215 /* TrackNumber */, data: SUBTITLE_TRACK_NUMBER },
+        { id: 29637 /* TrackUID */, data: SUBTITLE_TRACK_NUMBER },
+        { id: 131 /* TrackType */, data: SUBTITLE_TRACK_TYPE },
+        { id: 134 /* CodecID */, data: __privateGet(this, _options).subtitles.codec },
+        __privateGet(this, _subtitleCodecPrivate)
+      ] });
+    }
+  };
+  _createSegment = new WeakSet();
+  createSegment_fn = function() {
+    let segment = {
+      id: 408125543 /* Segment */,
+      size: __privateGet(this, _options).streaming ? -1 : SEGMENT_SIZE_BYTES,
+      data: [
+        !__privateGet(this, _options).streaming ? __privateGet(this, _seekHead) : null,
+        __privateGet(this, _segmentInfo),
+        __privateGet(this, _tracksElement)
+      ]
+    };
+    __privateSet(this, _segment, segment);
+    __privateGet(this, _writer).writeEBML(segment);
+    if (__privateGet(this, _writer) instanceof BaseStreamTargetWriter && __privateGet(this, _writer).target.options.onHeader) {
+      let { data, start } = __privateGet(this, _writer).getTrackedWrites();
+      __privateGet(this, _writer).target.options.onHeader(data, start);
+    }
+  };
+  _createCues = new WeakSet();
+  createCues_fn = function() {
+    __privateSet(this, _cues, { id: 475249515 /* Cues */, data: [] });
+  };
+  _maybeFlushStreamingTargetWriter = new WeakSet();
+  maybeFlushStreamingTargetWriter_fn = function() {
+    if (__privateGet(this, _writer) instanceof StreamTargetWriter) {
+      __privateGet(this, _writer).flush();
+    }
+  };
+  _segmentDataOffset = new WeakSet();
+  segmentDataOffset_get = function() {
+    return __privateGet(this, _writer).dataOffsets.get(__privateGet(this, _segment));
+  };
+  _writeVideoDecoderConfig = new WeakSet();
+  writeVideoDecoderConfig_fn = function(meta) {
+    if (!meta.decoderConfig)
+      return;
+    if (meta.decoderConfig.colorSpace) {
+      let colorSpace = meta.decoderConfig.colorSpace;
+      __privateSet(this, _colorSpace, colorSpace);
+      __privateGet(this, _colourElement).data = [
+        { id: 21937 /* MatrixCoefficients */, data: {
+          "rgb": 1,
+          "bt709": 1,
+          "bt470bg": 5,
+          "smpte170m": 6
+        }[colorSpace.matrix] },
+        { id: 21946 /* TransferCharacteristics */, data: {
+          "bt709": 1,
+          "smpte170m": 6,
+          "iec61966-2-1": 13
+        }[colorSpace.transfer] },
+        { id: 21947 /* Primaries */, data: {
+          "bt709": 1,
+          "bt470bg": 5,
+          "smpte170m": 6
+        }[colorSpace.primaries] },
+        { id: 21945 /* Range */, data: [1, 2][Number(colorSpace.fullRange)] }
+      ];
+      if (!__privateGet(this, _options).streaming) {
+        let endPos = __privateGet(this, _writer).pos;
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(__privateGet(this, _colourElement)));
+        __privateGet(this, _writer).writeEBML(__privateGet(this, _colourElement));
+        __privateGet(this, _writer).seek(endPos);
+      }
+    }
+    if (meta.decoderConfig.description) {
+      if (__privateGet(this, _options).streaming) {
+        __privateSet(this, _videoCodecPrivate, __privateMethod(this, _createCodecPrivateElement, createCodecPrivateElement_fn).call(this, meta.decoderConfig.description));
+      } else {
+        __privateMethod(this, _writeCodecPrivate, writeCodecPrivate_fn).call(this, __privateGet(this, _videoCodecPrivate), meta.decoderConfig.description);
+      }
+    }
+  };
+  _fixVP9ColorSpace = new WeakSet();
+  fixVP9ColorSpace_fn = function(chunk) {
+    if (chunk.type !== "key")
+      return;
+    if (!__privateGet(this, _colorSpace))
+      return;
+    let i = 0;
+    if (readBits(chunk.data, 0, 2) !== 2)
+      return;
+    i += 2;
+    let profile = (readBits(chunk.data, i + 1, i + 2) << 1) + readBits(chunk.data, i + 0, i + 1);
+    i += 2;
+    if (profile === 3)
+      i++;
+    let showExistingFrame = readBits(chunk.data, i + 0, i + 1);
+    i++;
+    if (showExistingFrame)
+      return;
+    let frameType = readBits(chunk.data, i + 0, i + 1);
+    i++;
+    if (frameType !== 0)
+      return;
+    i += 2;
+    let syncCode = readBits(chunk.data, i + 0, i + 24);
+    i += 24;
+    if (syncCode !== 4817730)
+      return;
+    if (profile >= 2)
+      i++;
+    let colorSpaceID = {
+      "rgb": 7,
+      "bt709": 2,
+      "bt470bg": 1,
+      "smpte170m": 3
+    }[__privateGet(this, _colorSpace).matrix];
+    writeBits(chunk.data, i + 0, i + 3, colorSpaceID);
+  };
+  _writeSubtitleChunks = new WeakSet();
+  writeSubtitleChunks_fn = function() {
+    let lastWrittenMediaTimestamp = Math.min(
+      __privateGet(this, _options).video ? __privateGet(this, _lastVideoTimestamp) : Infinity,
+      __privateGet(this, _options).audio ? __privateGet(this, _lastAudioTimestamp) : Infinity
+    );
+    let queue = __privateGet(this, _subtitleChunkQueue);
+    while (queue.length > 0 && queue[0].timestamp <= lastWrittenMediaTimestamp) {
+      __privateMethod(this, _writeBlock, writeBlock_fn).call(this, queue.shift(), !__privateGet(this, _options).video && !__privateGet(this, _options).audio);
+    }
+  };
+  _createInternalChunk = new WeakSet();
+  createInternalChunk_fn = function(data, type, timestamp, trackNumber, duration, additions) {
+    let adjustedTimestamp = __privateMethod(this, _validateTimestamp, validateTimestamp_fn).call(this, timestamp, trackNumber);
+    let internalChunk = {
+      data,
+      additions,
+      type,
+      timestamp: adjustedTimestamp,
+      duration,
+      trackNumber
+    };
+    return internalChunk;
+  };
+  _validateTimestamp = new WeakSet();
+  validateTimestamp_fn = function(timestamp, trackNumber) {
+    let lastTimestamp = trackNumber === VIDEO_TRACK_NUMBER ? __privateGet(this, _lastVideoTimestamp) : trackNumber === AUDIO_TRACK_NUMBER ? __privateGet(this, _lastAudioTimestamp) : __privateGet(this, _lastSubtitleTimestamp);
+    if (trackNumber !== SUBTITLE_TRACK_NUMBER) {
+      let firstTimestamp = trackNumber === VIDEO_TRACK_NUMBER ? __privateGet(this, _firstVideoTimestamp) : __privateGet(this, _firstAudioTimestamp);
+      if (__privateGet(this, _options).firstTimestampBehavior === "strict" && lastTimestamp === -1 && timestamp !== 0) {
+        throw new Error(
+          `The first chunk for your media track must have a timestamp of 0 (received ${timestamp}). Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of the document, which is probably what you want.
+
+If you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.
+If you want to allow non-zero first timestamps, set firstTimestampBehavior: 'permissive'.
+`
+        );
+      } else if (__privateGet(this, _options).firstTimestampBehavior === "offset") {
+        timestamp -= firstTimestamp;
+      }
+    }
+    if (timestamp < lastTimestamp) {
+      throw new Error(
+        `Timestamps must be monotonically increasing (went from ${lastTimestamp} to ${timestamp}).`
+      );
+    }
+    if (timestamp < 0) {
+      throw new Error(`Timestamps must be non-negative (received ${timestamp}).`);
+    }
+    return timestamp;
+  };
+  _writeBlock = new WeakSet();
+  writeBlock_fn = function(chunk, canCreateNewCluster) {
+    if (__privateGet(this, _options).streaming && !__privateGet(this, _tracksElement)) {
+      __privateMethod(this, _createTracks, createTracks_fn).call(this);
+      __privateMethod(this, _createSegment, createSegment_fn).call(this);
+    }
+    let msTimestamp = Math.floor(chunk.timestamp / 1e3);
+    let relativeTimestamp = msTimestamp - __privateGet(this, _currentClusterTimestamp);
+    let shouldCreateNewClusterFromKeyFrame = canCreateNewCluster && chunk.type === "key" && relativeTimestamp >= 1e3;
+    let clusterWouldBeTooLong = relativeTimestamp >= MAX_CHUNK_LENGTH_MS;
+    if (!__privateGet(this, _currentCluster) || shouldCreateNewClusterFromKeyFrame || clusterWouldBeTooLong) {
+      __privateMethod(this, _createNewCluster, createNewCluster_fn).call(this, msTimestamp);
+      relativeTimestamp = 0;
+    }
+    if (relativeTimestamp < 0) {
+      return;
+    }
+    let prelude = new Uint8Array(4);
+    let view = new DataView(prelude.buffer);
+    view.setUint8(0, 128 | chunk.trackNumber);
+    view.setInt16(1, relativeTimestamp, false);
+    if (chunk.duration === void 0 && !chunk.additions) {
+      view.setUint8(3, Number(chunk.type === "key") << 7);
+      let simpleBlock = { id: 163 /* SimpleBlock */, data: [
+        prelude,
+        chunk.data
+      ] };
+      __privateGet(this, _writer).writeEBML(simpleBlock);
+    } else {
+      let msDuration = Math.floor(chunk.duration / 1e3);
+      let blockGroup = { id: 160 /* BlockGroup */, data: [
+        { id: 161 /* Block */, data: [
+          prelude,
+          chunk.data
+        ] },
+        chunk.duration !== void 0 ? { id: 155 /* BlockDuration */, data: msDuration } : null,
+        chunk.additions ? { id: 30113 /* BlockAdditions */, data: chunk.additions } : null
+      ] };
+      __privateGet(this, _writer).writeEBML(blockGroup);
+    }
+    __privateSet(this, _duration, Math.max(__privateGet(this, _duration), msTimestamp));
+  };
+  _createCodecPrivateElement = new WeakSet();
+  createCodecPrivateElement_fn = function(data) {
+    return { id: 25506 /* CodecPrivate */, size: 4, data: new Uint8Array(data) };
+  };
+  _writeCodecPrivate = new WeakSet();
+  writeCodecPrivate_fn = function(element, data) {
+    let endPos = __privateGet(this, _writer).pos;
+    __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(element));
+    let codecPrivateElementSize = 2 + 4 + data.byteLength;
+    let voidDataSize = CODEC_PRIVATE_MAX_SIZE - codecPrivateElementSize;
+    if (voidDataSize < 0) {
+      let newByteLength = data.byteLength + voidDataSize;
+      if (data instanceof ArrayBuffer) {
+        data = data.slice(0, newByteLength);
+      } else {
+        data = data.buffer.slice(0, newByteLength);
+      }
+      voidDataSize = 0;
+    }
+    element = [
+      __privateMethod(this, _createCodecPrivateElement, createCodecPrivateElement_fn).call(this, data),
+      { id: 236 /* Void */, size: 4, data: new Uint8Array(voidDataSize) }
+    ];
+    __privateGet(this, _writer).writeEBML(element);
+    __privateGet(this, _writer).seek(endPos);
+  };
+  _createNewCluster = new WeakSet();
+  createNewCluster_fn = function(timestamp) {
+    if (__privateGet(this, _currentCluster)) {
+      __privateMethod(this, _finalizeCurrentCluster, finalizeCurrentCluster_fn).call(this);
+    }
+    if (__privateGet(this, _writer) instanceof BaseStreamTargetWriter && __privateGet(this, _writer).target.options.onCluster) {
+      __privateGet(this, _writer).startTrackingWrites();
+    }
+    __privateSet(this, _currentCluster, {
+      id: 524531317 /* Cluster */,
+      size: __privateGet(this, _options).streaming ? -1 : CLUSTER_SIZE_BYTES,
+      data: [
+        { id: 231 /* Timestamp */, data: timestamp }
+      ]
+    });
+    __privateGet(this, _writer).writeEBML(__privateGet(this, _currentCluster));
+    __privateSet(this, _currentClusterTimestamp, timestamp);
+    let clusterOffsetFromSegment = __privateGet(this, _writer).offsets.get(__privateGet(this, _currentCluster)) - __privateGet(this, _segmentDataOffset, segmentDataOffset_get);
+    __privateGet(this, _cues).data.push({ id: 187 /* CuePoint */, data: [
+      { id: 179 /* CueTime */, data: timestamp },
+      __privateGet(this, _options).video ? { id: 183 /* CueTrackPositions */, data: [
+        { id: 247 /* CueTrack */, data: VIDEO_TRACK_NUMBER },
+        { id: 241 /* CueClusterPosition */, data: clusterOffsetFromSegment }
+      ] } : null,
+      __privateGet(this, _options).audio ? { id: 183 /* CueTrackPositions */, data: [
+        { id: 247 /* CueTrack */, data: AUDIO_TRACK_NUMBER },
+        { id: 241 /* CueClusterPosition */, data: clusterOffsetFromSegment }
+      ] } : null
+    ] });
+  };
+  _finalizeCurrentCluster = new WeakSet();
+  finalizeCurrentCluster_fn = function() {
+    if (!__privateGet(this, _options).streaming) {
+      let clusterSize = __privateGet(this, _writer).pos - __privateGet(this, _writer).dataOffsets.get(__privateGet(this, _currentCluster));
+      let endPos = __privateGet(this, _writer).pos;
+      __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(__privateGet(this, _currentCluster)) + 4);
+      __privateGet(this, _writer).writeEBMLVarInt(clusterSize, CLUSTER_SIZE_BYTES);
+      __privateGet(this, _writer).seek(endPos);
+    }
+    if (__privateGet(this, _writer) instanceof BaseStreamTargetWriter && __privateGet(this, _writer).target.options.onCluster) {
+      let { data, start } = __privateGet(this, _writer).getTrackedWrites();
+      __privateGet(this, _writer).target.options.onCluster(data, start, __privateGet(this, _currentClusterTimestamp));
+    }
+  };
+  _ensureNotFinalized = new WeakSet();
+  ensureNotFinalized_fn = function() {
+    if (__privateGet(this, _finalized)) {
+      throw new Error("Cannot add new video or audio chunks after the file has been finalized.");
+    }
+  };
+
+  // src/subtitles.ts
+  var cueBlockHeaderRegex = /(?:(.+?)\n)?((?:\d{2}:)?\d{2}:\d{2}.\d{3})\s+-->\s+((?:\d{2}:)?\d{2}:\d{2}.\d{3})/g;
+  var preambleStartRegex = /^WEBVTT.*?\n{2}/;
+  var timestampRegex = /(?:(\d{2}):)?(\d{2}):(\d{2}).(\d{3})/;
+  var inlineTimestampRegex = /<(?:(\d{2}):)?(\d{2}):(\d{2}).(\d{3})>/g;
+  var textEncoder = new TextEncoder();
+  var _options2, _config, _preambleSeen, _preambleBytes, _preambleEmitted, _parseTimestamp, parseTimestamp_fn, _formatTimestamp, formatTimestamp_fn;
+  var SubtitleEncoder = class {
+    constructor(options) {
+      __privateAdd(this, _parseTimestamp);
+      __privateAdd(this, _formatTimestamp);
+      __privateAdd(this, _options2, void 0);
+      __privateAdd(this, _config, void 0);
+      __privateAdd(this, _preambleSeen, false);
+      __privateAdd(this, _preambleBytes, void 0);
+      __privateAdd(this, _preambleEmitted, false);
+      __privateSet(this, _options2, options);
+    }
+    configure(config) {
+      if (config.codec !== "webvtt") {
+        throw new Error("Codec must be 'webvtt'.");
+      }
+      __privateSet(this, _config, config);
+    }
+    encode(text) {
+      if (!__privateGet(this, _config)) {
+        throw new Error("Encoder not configured.");
+      }
+      text = text.replace("\r\n", "\n").replace("\r", "\n");
+      cueBlockHeaderRegex.lastIndex = 0;
+      let match;
+      if (!__privateGet(this, _preambleSeen)) {
+        if (!preambleStartRegex.test(text)) {
+          let error = new Error("WebVTT preamble incorrect.");
+          __privateGet(this, _options2).error(error);
+          throw error;
+        }
+        match = cueBlockHeaderRegex.exec(text);
+        let preamble = text.slice(0, match?.index ?? text.length).trimEnd();
+        if (!preamble) {
+          let error = new Error("No WebVTT preamble provided.");
+          __privateGet(this, _options2).error(error);
+          throw error;
+        }
+        __privateSet(this, _preambleBytes, textEncoder.encode(preamble));
+        __privateSet(this, _preambleSeen, true);
+        if (match) {
+          text = text.slice(match.index);
+          cueBlockHeaderRegex.lastIndex = 0;
+        }
+      }
+      while (match = cueBlockHeaderRegex.exec(text)) {
+        let notes = text.slice(0, match.index);
+        let cueIdentifier = match[1] || "";
+        let matchEnd = match.index + match[0].length;
+        let bodyStart = text.indexOf("\n", matchEnd) + 1;
+        let cueSettings = text.slice(matchEnd, bodyStart).trim();
+        let bodyEnd = text.indexOf("\n\n", matchEnd);
+        if (bodyEnd === -1)
+          bodyEnd = text.length;
+        let startTime = __privateMethod(this, _parseTimestamp, parseTimestamp_fn).call(this, match[2]);
+        let endTime = __privateMethod(this, _parseTimestamp, parseTimestamp_fn).call(this, match[3]);
+        let duration = endTime - startTime;
+        let body = text.slice(bodyStart, bodyEnd);
+        let additions = `${cueSettings}
+${cueIdentifier}
+${notes}`;
+        inlineTimestampRegex.lastIndex = 0;
+        body = body.replace(inlineTimestampRegex, (match2) => {
+          let time = __privateMethod(this, _parseTimestamp, parseTimestamp_fn).call(this, match2.slice(1, -1));
+          let offsetTime = time - startTime;
+          return `<${__privateMethod(this, _formatTimestamp, formatTimestamp_fn).call(this, offsetTime)}>`;
+        });
+        text = text.slice(bodyEnd).trimStart();
+        cueBlockHeaderRegex.lastIndex = 0;
+        let chunk = {
+          body: textEncoder.encode(body),
+          additions: additions.trim() === "" ? void 0 : textEncoder.encode(additions),
+          timestamp: startTime * 1e3,
+          duration: duration * 1e3
+        };
+        let meta = {};
+        if (!__privateGet(this, _preambleEmitted)) {
+          meta.decoderConfig = {
+            description: __privateGet(this, _preambleBytes)
+          };
+          __privateSet(this, _preambleEmitted, true);
+        }
+        __privateGet(this, _options2).output(chunk, meta);
+      }
+    }
+  };
+  _options2 = new WeakMap();
+  _config = new WeakMap();
+  _preambleSeen = new WeakMap();
+  _preambleBytes = new WeakMap();
+  _preambleEmitted = new WeakMap();
+  _parseTimestamp = new WeakSet();
+  parseTimestamp_fn = function(string) {
+    let match = timestampRegex.exec(string);
+    if (!match)
+      throw new Error("Expected match.");
+    return 60 * 60 * 1e3 * Number(match[1] || "0") + 60 * 1e3 * Number(match[2]) + 1e3 * Number(match[3]) + Number(match[4]);
+  };
+  _formatTimestamp = new WeakSet();
+  formatTimestamp_fn = function(timestamp) {
+    let hours = Math.floor(timestamp / (60 * 60 * 1e3));
+    let minutes = Math.floor(timestamp % (60 * 60 * 1e3) / (60 * 1e3));
+    let seconds = Math.floor(timestamp % (60 * 1e3) / 1e3);
+    let milliseconds = timestamp % 1e3;
+    return hours.toString().padStart(2, "0") + ":" + minutes.toString().padStart(2, "0") + ":" + seconds.toString().padStart(2, "0") + "." + milliseconds.toString().padStart(3, "0");
+  };
+  return __toCommonJS(src_exports);
+})();
+if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, WebMMuxer)
+
 </script>
 <script>
 {
@@ -2185,7 +3693,9 @@ function drawChartStatic(){
     C.bins.forEach(q=>{const a=X(q.a),w=X(q.b)-a;g.fillStyle=ccol(q.v);g.fillRect(a,222,Math.max(1,w-1),26);const t=Math.round(q.v*100)+'';g.font='bold 15px '+FONT;
       if(w>g.measureText(t).width+6){g.fillStyle='#fff';g.textAlign='center';g.fillText(t,a+w/2,235);g.textAlign='left'}});
   }
-  if(M.V0!==null){g.fillStyle='#455a64';g.fillRect(X(M.V0),254,Math.max(2,X(M.V0+(S.vid.dur||0))-X(M.V0)),12)}
+  if(M.V0!==null){g.fillStyle='#455a64';g.fillRect(X(M.V0),254,Math.max(2,X(M.V0+(S.vid.dur||0))-X(M.V0)),12);
+    (S.vid.au||[]).forEach(r=>{g.fillStyle=r.m==='beep'?'#ff6d00':'#000';g.fillRect(X(M.V0+r.a),250,Math.max(3,X(M.V0+r.b)-X(M.V0+r.a)),6)});
+    (S.vid.bl||[]).forEach(r=>{g.fillStyle='#ab47bc';g.fillRect(X(M.V0+r.a),264,Math.max(3,X(M.V0+r.b)-X(M.V0+r.a)),6)})}
   // イベント名（縦書き）
   let last=-99;
   M.pts.slice().sort((a,b)=>a.s-b.s).forEach(p=>{const x=X(p.s),px=Math.max(x,last+20);last=px;const c=KC[kind(p.r.n)];
@@ -2217,7 +3727,7 @@ function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);
 function drawFrame(s){
   if(chartDirty){buildModel();drawChartStatic();chartDirty=false}
   const g=ctx;g.fillStyle='#000';g.fillRect(0,0,1280,720);
-  if(vFile&&vid.readyState>=2&&vid.videoWidth){const k=Math.min(1280/vid.videoWidth,720/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;g.drawImage(vid,(1280-w)/2,(720-h)/2,w,h)}
+  if(vFile&&vid.readyState>=2&&vid.videoWidth){const k=Math.min(1280/vid.videoWidth,720/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;g.drawImage(vid,(1280-w)/2,(720-h)/2,w,h);applyBlur(g,(1280-w)/2,(720-h)/2,w,h,s-(vS0()||0))}
   else{g.fillStyle='#777';g.font='30px '+FONT;g.textAlign='center';g.fillText(vFile?'動画を読み込み中…':'動画なし',640,360);g.textAlign='left'}
   // パネル
   g.fillStyle='#14181f';g.fillRect(1280,0,640,720);g.textBaseline='alphabetic';
@@ -2252,9 +3762,10 @@ function drawFrame(s){
 let playing=false,raf=0,exporting=false;
 function curTimeS(){const v0=vS0();return vFile&&v0!==null?v0+vid.currentTime:curS}
 function redraw(){if(exporting)return;const s=curTimeS();drawFrame(s);
+  if(drag){ctx.save();ctx.strokeStyle='#ffeb3b';ctx.lineWidth=4;ctx.setLineDash([12,8]);ctx.strokeRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));ctx.restore()}
   $('tl').textContent=M.empty?'--:--:--':clk(s)+(vFile?'　動画 '+fmtS(vid.currentTime)+' / '+fmtS(vid.duration||0):'');
   const sk=$('seek');if(document.activeElement!==sk){if(vFile&&vid.duration)sk.value=Math.round(vid.currentTime/vid.duration*1000);else if(!M.empty)sk.value=Math.round((s-M.s0)/(M.s1-M.s0)*1000)}}
-function loop(){redraw();recPanel();if(!vid.paused)raf=requestAnimationFrame(loop)}
+function loop(){redraw();recPanel();previewAudio();if(!vid.paused)raf=requestAnimationFrame(loop)}
 vid.addEventListener('play',()=>{$('bPlay').textContent='❚❚ 停止';cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)});
 vid.addEventListener('pause',()=>{$('bPlay').textContent='▶ 再生';redraw()});
 vid.addEventListener('seeked',()=>{redraw();recPanel()});vid.addEventListener('loadeddata',redraw);
@@ -2269,7 +3780,7 @@ document.querySelectorAll('[data-j]').forEach(b=>b.addEventListener('click',()=>
 $('seek').addEventListener('input',e=>{const v=+e.target.value/1000;if(vFile&&vid.duration)vid.currentTime=v*vid.duration;else if(!M.empty){curS=M.s0+v*(M.s1-M.s0);redraw()}});
 $('rate').addEventListener('change',e=>{vid.playbackRate=+e.target.value});
 cv.addEventListener('click',e=>{
-  if(exporting||M.empty)return;const r=cv.getBoundingClientRect(),k=Math.min(r.width/1920,r.height/1080),ox=(r.width-1920*k)/2,oy=(r.height-1080*k)/2;
+  if(exporting||M.empty||blurDraw)return;const r=cv.getBoundingClientRect(),k=Math.min(r.width/1920,r.height/1080),ox=(r.width-1920*k)/2,oy=(r.height-1080*k)/2;
   const x=(e.clientX-r.left-ox)/k,y=(e.clientY-r.top-oy)/k;
   if(y>=CY&&x>=PX0-10&&x<=PX1+10)seekS(Xinv(Math.min(Math.max(x,PX0),PX1)));else if(y<720&&x<1280)togglePlay();
 });
@@ -2299,7 +3810,7 @@ function render(){
   $('coff').textContent=S.ccf?((S.ccf.off||0)>0?'+':'')+(S.ccf.off||0)+'秒':'—';
   $('syncinfo').textContent=(v?'動画：'+v.name+'（長さ '+fmtS(v.dur||0)+'）'+(vFile?'':'　※ 動画ファイルを開いてください')+(v.guess?'　※ 開始時刻は推定です':''):'動画は未設定です')+'。動画右下の時刻表示と、上の時刻が合っているか確認してください。';
   if(v&&vFile&&!$('xa').value)setRangeV(0,v.dur);
-  redraw();recPanel();
+  redraw();recPanel();edPanel();
 }
 const clkFsod=x=>{x=((x%86400)+86400)%86400;const i=Math.floor(x);return pad(Math.floor(i/3600))+':'+pad(Math.floor(i%3600/60))+':'+pad(i%60)+'.'+Math.floor((x-i)*10+1e-6)};
 function undo(){if(!hist.length){msg('戻せる操作はありません');return}S=JSON.parse(hist.pop());save();render();msg('1つ前に戻しました')}
@@ -2328,7 +3839,7 @@ function loadCase(o){
   push();let id=1;
   S={date:o.date||'',no:o.no||'',rows:o.rows.map(r=>({id:id++,n:String(r.n),t:r.t||'',memo:r.memo||''})),seq:0,
      ccf:o.ccf&&Array.isArray(o.ccf.ev)?{ev:o.ccf.ev.map(x=>Array.isArray(x)?{t:+x[0],on:!!x[1]}:{t:+x.t,on:!!x.on}),end:o.ccf.end||null,off:o.ccf.off||0,src:o.ccf.src||''}:null,
-     vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess}:null,
+     vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess,au:Array.isArray(o.vid.au)?o.vid.au:[],bl:Array.isArray(o.vid.bl)?o.vid.bl:[]}:null,
      ccfPrev:o.ccfPrev&&Array.isArray(o.ccfPrev.ev)?{ev:o.ccfPrev.ev.map(x=>({t:+x[0],on:!!x[1]})),end:o.ccfPrev.end||null,off:o.ccfPrev.off||0,src:o.ccfPrev.src||''}:null};
   S.seq=id;save();
   if(vFile&&(!S.vid||S.vid.name!==vFile.name))attachVidMeta(vFile,vid.duration||0);
@@ -2427,7 +3938,9 @@ $('evg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ad
 $('cT').addEventListener('click',ccfTap);$('cE').addEventListener('click',ccfEnd);$('cDel').addEventListener('click',ccfDelPrev);
 $('fB').addEventListener('click',()=>frameStep(-1));$('fF').addEventListener('click',()=>frameStep(1));
 $('cSwap').addEventListener('click',()=>{push();const a=S.ccf;S.ccf=S.ccfPrev;S.ccfPrev=a;save();render();msg('CCFの記録を切り替えました')});
-$('rec2').addEventListener('toggle',()=>{document.body.classList.toggle('recmode',$('rec2').open);if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
+const recMode=()=>document.body.classList.toggle('recmode',$('rec2').open||$('ed2').open);
+$('ed2').addEventListener('toggle',()=>{recMode();if($('ed2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
+$('rec2').addEventListener('toggle',()=>{recMode();if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
 document.addEventListener('click',e=>{const b=e.target.closest('#rec2 button,.ctrl button');if(b)setTimeout(()=>b.blur(),0)});
 function recPanel(){
   if(!M)return;const s=curTimeS(),st=ccfModeState(s),b=$('cT');b.dataset.st=st.k;
@@ -2449,6 +3962,61 @@ $('bSave').addEventListener('click',async()=>{
   const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);msg('保存しました（ダウンロード）');
 });
 
+// ---------- 音声のピー・映像のぼかし ----------
+const ve=()=>{if(!S.vid)return null;if(!S.vid.au)S.vid.au=[];if(!S.vid.bl)S.vid.bl=[];return S.vid};
+const vtTxt=x=>fmtS(Math.floor(x))+'.'+Math.floor((x%1)*10+1e-6);
+function setEv(el,v){const t=vtTxt(v);el.value=t;el.dataset.v=v;el.dataset.shown=t}
+function edRange(){const a=rangeVal($('ea')),b=rangeVal($('eb'));if(a==null||b==null||!(b>a)){msg('区間（開始と終了）を正しく指定してください');return null}return[a,b]}
+let blurDraw=false,drag=null,beepCtx=null,beepOsc=null,pvMuted=false;
+function vidRect(){const k=Math.min(1280/vid.videoWidth,720/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;return{x:(1280-w)/2,y:(720-h)/2,w,h}}
+// モザイク：region は映像に対する割合（0〜1）
+function applyBlur(g,dx,dy,dw,dh,t,force){
+  const v=S.vid;if(!v||!v.bl||!v.bl.length)return;if(!force&&!$('eShow').checked)return;
+  for(const r of v.bl){if(t<r.a||t>=r.b)continue;
+    const rx=Math.round(dx+r.x*dw),ry=Math.round(dy+r.y*dh),rw=Math.max(2,Math.round(r.w*dw)),rh=Math.max(2,Math.round(r.h*dh)),blk=Math.max(4,Math.round(dw*(r.s||0.035)));
+    const sw=Math.max(1,Math.ceil(rw/blk)),sh=Math.max(1,Math.ceil(rh/blk)),tmp=applyBlur.c||(applyBlur.c=document.createElement('canvas'));tmp.width=sw;tmp.height=sh;
+    const tg=tmp.getContext('2d');tg.imageSmoothingEnabled=true;tg.drawImage(g.canvas,rx,ry,rw,rh,0,0,sw,sh);
+    g.save();g.imageSmoothingEnabled=false;g.drawImage(tmp,0,0,sw,sh,rx,ry,rw,rh);g.restore();}
+}
+function auAt(t){const v=S.vid;return v&&v.au?v.au.find(r=>t>=r.a&&t<r.b):null}
+// 再生中のピー・無音
+function beepOn(){try{if(!beepCtx)beepCtx=new AudioContext();if(beepOsc)return;const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=1000;g.gain.value=.15;o.connect(g).connect(beepCtx.destination);o.start();beepOsc=o}catch(e){}}
+function beepOff(){if(beepOsc){try{beepOsc.stop()}catch(e){}beepOsc=null}}
+function previewAudio(){
+  if(exporting)return;const r=vFile&&!vid.paused&&$('eShow').checked?auAt(vid.currentTime):null;
+  if(r){if(!pvMuted){pvMuted=true;vid.muted=true}if(r.m==='beep')beepOn();else beepOff()}
+  else{if(pvMuted){pvMuted=false;vid.muted=false}beepOff()}
+}
+vid.addEventListener('pause',()=>{beepOff();if(pvMuted){pvMuted=false;vid.muted=false}});
+function addAu(m){const v=ve();if(!v||!vFile){msg('先に動画を開いてください');return}const R=edRange();if(!R)return;push();v.au.push({id:Date.now(),a:R[0],b:R[1],m});v.au.sort((x,y)=>x.a-y.a);save();render();msg((m==='beep'?'「ピー」':'無音')+'を設定しました：'+vtTxt(R[0])+'〜'+vtTxt(R[1]))}
+$('eBeep').addEventListener('click',()=>addAu('beep'));$('eMute').addEventListener('click',()=>addAu('mute'));
+$('eA').addEventListener('click',()=>{if(!vFile)return;setEv($('ea'),vid.currentTime);if(!$('eb').value||rangeVal($('eb'))<=vid.currentTime)setEv($('eb'),Math.min(vid.duration,vid.currentTime+3))});
+$('eB').addEventListener('click',()=>{if(!vFile)return;setEv($('eb'),vid.currentTime)});
+$('eBlur').addEventListener('click',()=>{
+  if(!ve()||!vFile){msg('先に動画を開いてください');return}if(!edRange())return;
+  blurDraw=!blurDraw;$('eBlur').classList.toggle('arm',blurDraw);cv.style.cursor=blurDraw?'crosshair':'';
+  if(blurDraw){vid.pause();msg('上の映像の上でドラッグして、ぼかす範囲を囲んでください');scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6})}
+});
+function cvXY(e){const r=cv.getBoundingClientRect(),k=Math.min(r.width/1920,r.height/1080),ox=(r.width-1920*k)/2,oy=(r.height-1080*k)/2;return[(e.clientX-r.left-ox)/k,(e.clientY-r.top-oy)/k]}
+cv.addEventListener('pointerdown',e=>{if(!blurDraw)return;const[x,y]=cvXY(e),R=vidRect();if(x<R.x||x>R.x+R.w||y<R.y||y>R.y+R.h)return;e.preventDefault();cv.setPointerCapture(e.pointerId);drag={x0:x,y0:y,x1:x,y1:y}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=cvXY(e);drag.x1=x;drag.y1=y;redraw()});
+cv.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;const R=vidRect(),cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  const x0=cl(Math.min(d.x0,d.x1),R.x,R.x+R.w),x1=cl(Math.max(d.x0,d.x1),R.x,R.x+R.w),y0=cl(Math.min(d.y0,d.y1),R.y,R.y+R.h),y1=cl(Math.max(d.y0,d.y1),R.y,R.y+R.h);
+  if(x1-x0<8||y1-y0<8){msg('範囲が小さすぎます。もう一度ドラッグしてください');redraw();return}
+  const Rg=edRange();if(!Rg){redraw();return}
+  push();ve().bl.push({id:Date.now(),a:Rg[0],b:Rg[1],x:(x0-R.x)/R.w,y:(y0-R.y)/R.h,w:(x1-x0)/R.w,h:(y1-y0)/R.h,s:+$('eStr').value});ve().bl.sort((p,q)=>p.a-q.a);
+  blurDraw=false;$('eBlur').classList.remove('arm');cv.style.cursor='';save();render();msg('ぼかしを設定しました：'+vtTxt(Rg[0])+'〜'+vtTxt(Rg[1]));
+});
+function edPanel(){
+  const v=S.vid,L=[];if(v){(v.au||[]).forEach(r=>L.push({k:'au',r}));(v.bl||[]).forEach(r=>L.push({k:'bl',r}))}L.sort((p,q)=>p.r.a-q.r.a);
+  const v0=vS0(),SL={'0.02':'弱','0.035':'中','0.05':'強'};
+  $('edt').innerHTML=L.length?'<table><thead><tr><th>加工</th><th>動画の時間</th><th>時刻</th><th></th><th></th></tr></thead><tbody>'+L.map(x=>'<tr><td>'+(x.k==='au'?(x.r.m==='beep'?'🔊 ピー':'🔇 無音'):'▦ ぼかし（'+(SL[String(x.r.s)]||'中')+'）')+'</td><td>'+vtTxt(x.r.a)+' 〜 '+vtTxt(x.r.b)+'</td><td>'+(v0!==null?clk(v0+x.r.a)+' 〜 '+clk(v0+x.r.b):'')+'</td><td class="go"><button data-eg="'+x.r.a+'" title="少し前から再生">▶</button></td><td class="x"><button data-ed="'+x.k+':'+x.r.id+'" title="削除">×</button></td></tr>').join('')+'</tbody></table>':'<p class="hint">まだ設定はありません</p>';
+}
+$('edt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.eg!==undefined){vid.currentTime=Math.max(0,+b.dataset.eg-2);vid.play().catch(()=>{});return}
+  if(b.dataset.ed){const[k,id]=b.dataset.ed.split(':'),v=ve();push();v[k]=v[k].filter(r=>String(r.id)!==id);save();render();msg('設定を削除しました（元に戻す可）')}});
+$('eShow').addEventListener('change',()=>{previewAudio();redraw()});
 // ---------- 書き出し ----------
 function setRangeV(a,b){const f=x=>fmtS(Math.floor(x))+'.'+Math.floor((x%1)*10+1e-6);const fa=f(a),fb=f(b);$('xa').value=fa;$('xa').dataset.v=a;$('xa').dataset.shown=fa;$('xb').value=fb;$('xb').dataset.v=b;$('xb').dataset.shown=fb}
 const rangeVal=el=>{const s=el.value.trim();if(el.dataset.shown===s&&el.dataset.v!==undefined)return +el.dataset.v;const m=s.match(/^(?:(\d+):)?(\d+)(?:\.(\d))?$/);return m?(+m[1]||0)*60+(+m[2])+(m[3]?+m[3]/10:0):null};
@@ -2459,15 +4027,18 @@ $('bAll').addEventListener('click',()=>{if(vFile)setRangeV(0,vid.duration)});
 
 let cancelX=false;
 $('bXc').addEventListener('click',()=>{cancelX=true});
-async function pickVideoCodec(W,H,br){
-  const big=W*H>921600,list=big?['avc1.640028','avc1.4d0028','avc1.42E028','vp09.00.40.08']:['avc1.64001f','avc1.4d401f','avc1.42001f','vp09.00.31.08'];
-  for(const codec of list){const cfg={codec,width:W,height:H,bitrate:br||(big?5e6:2.5e6),framerate:30};if(codec.startsWith('avc1'))cfg.avc={format:'avc'};
-    try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}
-  return null;
-}
-async function pickAudio(sr,ch){
-  for(const codec of ['mp4a.40.2','opus']){const cfg={codec,sampleRate:sr,numberOfChannels:ch,bitrate:96000};try{const r=await AudioEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}
-  return null;
+async function supV(c){try{return (await VideoEncoder.isConfigSupported(c)).supported}catch(e){return false}}
+async function supA(c){try{return window.AudioEncoder?(await AudioEncoder.isConfigSupported(c)).supported:false}catch(e){return false}}
+// 形式を選ぶ：H.264＋AAC が作れれば MP4（どのプレーヤーでも再生可）。作れなければ WebM（VP9/VP8＋Opus）
+async function chooseFormat(W,H,br,wantA){
+  const big=W*H>921600,base={width:W,height:H,bitrate:br||(big?5e6:2.5e6),framerate:30};
+  let v=null;for(const codec of big?['avc1.640028','avc1.4d0028','avc1.42E028']:['avc1.64001f','avc1.4d401f','avc1.42001f']){const c=Object.assign({codec,avc:{format:'avc'}},base);if(await supV(c)){v=c;break}}
+  const aac={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000};
+  if(v&&(!wantA||await supA(aac)))return{fmt:'mp4',v,a:wantA?aac:null,label:'MP4（H.264'+(wantA?'＋AAC':'')+'）'};
+  let w=null;for(const codec of [big?'vp09.00.40.08':'vp09.00.31.08','vp8']){const c=Object.assign({codec,latencyMode:'realtime'},base);if(await supV(c)){w=c;break}}
+  if(!w)return null;
+  const op={codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:96000},a=wantA&&await supA(op)?op:null;
+  return{fmt:'webm',v:w,a,label:'WebM（'+(w.codec==='vp8'?'VP8':'VP9')+(a?'＋Opus':'')+'）'};
 }
 function cutName(a){
   const m=(S.vid.name||'').match(/(\d{8})[_-]\d{6}/),d=m?m[1]:(S.date||'').replace(/-/g,'');
@@ -2482,35 +4053,41 @@ async function doExport(raw){
   let[a,b]=rangeVals();if(a==null)a=0;if(b==null)b=vid.duration;a=Math.max(0,a);b=Math.min(vid.duration,b);
   if(!(b-a>=1)){msg('書き出す範囲が正しくありません');return}
   const ev2=x=>Math.max(2,Math.round(x/2)*2),[W,H]=raw?[ev2(vid.videoWidth),ev2(vid.videoHeight)]:($('xq').value==='720'?[1280,720]:[1920,1080]);
-  const vcfg=await pickVideoCodec(W,H,raw?(W*H>921600?4e6:2e6):0);if(!vcfg){msg('この環境では動画の書き出しができません');return}
-  const name=raw?cutName(a):'検証用_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_'+clk(vS0()+a).replace(/:/g,'')+'.mp4';
+  const useEd=$('eShow').checked&&!!(S.vid&&((S.vid.au||[]).length||(S.vid.bl||[]).length));
+  const FM=await chooseFormat(W,H,raw?(W*H>921600?4e6:2e6):0,$('xau').checked);if(!FM){msg('この環境では動画の書き出しができません');return}
+  const vcfg=FM.v,ext='.'+FM.fmt,mime='video/'+FM.fmt;
+  const name=(raw?cutName(a):'検証用_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_'+clk(vS0()+a).replace(/:/g,'')+'.mp4').replace(/\.mp4$/,ext);
   let fileStream=null,fh=null;
-  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'MP4動画',accept:{'video/mp4':['.mp4']}}]});fh=h;fileStream=await h.createWritable()}catch(e){if(e&&e.name==='AbortError')return}}
+  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:FM.fmt==='mp4'?'MP4動画':'WebM動画',accept:{[mime]:[ext]}}]});fh=h;fileStream=await h.createWritable()}catch(e){if(e&&e.name==='AbortError')return}}
   exporting=true;cancelX=false;vid.pause();$('bX').disabled=$('bXr').disabled=true;$('bXc').disabled=false;$('prog').style.display='block';$('xs').textContent='準備中…';
   let abuf=null,acfg=null;
   try{
-    if($('xau').checked){
+    if($('xau').checked&&!FM.a)msg('このパソコンでは音声を作れないため、映像のみ書き出します');
+    if(FM.a){
       $('xs').textContent='音声を準備中…';
-      try{const ac=new AudioContext({sampleRate:48000});const ab=await ac.decodeAudioData(await vFile.arrayBuffer());ac.close();
-        const ch=Math.min(2,ab.numberOfChannels);acfg=await pickAudio(48000,ch);if(acfg)abuf=ab;else msg('音声の書き出しに対応していないため、映像のみ書き出します')}
+      try{const ac=new AudioContext({sampleRate:48000});const ab=await ac.decodeAudioData(await vFile.arrayBuffer());ac.close();acfg=FM.a;abuf=ab}
       catch(e){abuf=null;msg('音声を読み込めなかったため、映像のみ書き出します')}
     }
-    const target=fileStream?new Mp4Muxer.FileSystemWritableFileStreamTarget(fileStream):new Mp4Muxer.ArrayBufferTarget();
-    const muxer=new Mp4Muxer.Muxer({target,video:{codec:vcfg.codec.startsWith('avc1')?'avc':'vp9',width:W,height:H,frameRate:30},
-      audio:abuf?{codec:acfg.codec==='opus'?'opus':'aac',numberOfChannels:acfg.numberOfChannels,sampleRate:48000}:undefined,
-      fastStart:fileStream?false:'in-memory',firstTimestampBehavior:'offset'});
+    let target,muxer;
+    if(FM.fmt==='mp4'){target=fileStream?new Mp4Muxer.FileSystemWritableFileStreamTarget(fileStream):new Mp4Muxer.ArrayBufferTarget();
+      muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:30},audio:abuf?{codec:'aac',numberOfChannels:1,sampleRate:48000}:undefined,
+        fastStart:fileStream?false:'in-memory',firstTimestampBehavior:'offset'})}
+    else{target=fileStream?new WebMMuxer.FileSystemWritableFileStreamTarget(fileStream):new WebMMuxer.ArrayBufferTarget();
+      muxer=new WebMMuxer.Muxer({target,video:{codec:vcfg.codec==='vp8'?'V_VP8':'V_VP9',width:W,height:H,frameRate:30},audio:abuf?{codec:'A_OPUS',numberOfChannels:1,sampleRate:48000}:undefined,
+        firstTimestampBehavior:'offset'})}
     let err=null;
     const venc=new VideoEncoder({output:(c,m)=>{try{muxer.addVideoChunk(c,m)}catch(e){err=e}},error:e=>{err=e}});venc.configure(vcfg);
     let aenc=null,apos=a;
     if(abuf){aenc=new AudioEncoder({output:(c,m)=>{try{muxer.addAudioChunk(c,m)}catch(e){err=e}},error:e=>{err=e}});aenc.configure(acfg)}
     const feedAudio=upto=>{if(!aenc)return;const sr=48000,ch=acfg.numberOfChannels,blk=4800;upto=Math.min(upto,b,abuf.duration);
       while(apos<upto-1e-6){const i0=Math.round(apos*sr),n=Math.min(blk,Math.round(upto*sr)-i0,abuf.length-i0);if(n<=0)break;
-        const data=new Float32Array(n*ch);for(let c=0;c<ch;c++)data.set(abuf.getChannelData(c).subarray(i0,i0+n),c*n);
-        const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:ch,timestamp:Math.round((i0/sr-a)*1e6),data});aenc.encode(ad);ad.close();apos=(i0+n)/sr}};
+        const data=new Float32Array(n),nc=abuf.numberOfChannels;for(let c=0;c<nc;c++){const d=abuf.getChannelData(c);for(let k=0;k<n;k++)data[k]+=d[i0+k]/nc}
+        if(useEd)for(const r of (S.vid.au||[])){const k0=Math.max(0,Math.round(r.a*sr)-i0),k1=Math.min(n,Math.round(r.b*sr)-i0);for(let k=k0;k<k1;k++)data[k]=r.m==='beep'?.3*Math.sin(2*Math.PI*1000*(i0+k)/sr):0}
+        const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round((i0/sr-a)*1e6),data});aenc.encode(ad);ad.close();apos=(i0+n)/sr}};
     const out=!raw&&W===1920?cv:Object.assign(document.createElement('canvas'),{width:W,height:H}),og=out.getContext('2d');
     // 開始位置へ
     vid.muted=true;await new Promise(r=>{vid.addEventListener('seeked',r,{once:true});vid.currentTime=a});
-    let last=-1,n=0,slow=0,rate=+$('xr').value;vid.playbackRate=rate;
+    let last=-1,n=0,slow=0,rate=FM.fmt==='webm'?1:+$('xr').value;vid.playbackRate=rate;
     $('xs').textContent='書き出し中…';const t0=performance.now();
     await new Promise((resolve,reject)=>{
       let ended=false;const fin=()=>{if(ended)return;ended=true;vid.pause();resolve()};
@@ -2521,7 +4098,7 @@ async function doExport(raw){
         if(t>=b-1e-3){fin();return}
         if(t>last+1e-4&&t>=a-1e-3){
           if(last>=0&&t-last>2.2/30&&rate>1){slow++;if(slow>8){rate=1;vid.playbackRate=1}}
-          last=t;if(raw){og.drawImage(vid,0,0,W,H);if(n%15===0)drawFrame(vS0()+t)}else{drawFrame(vS0()+t);if(out!==cv)og.drawImage(cv,0,0,W,H)}
+          last=t;if(raw){og.drawImage(vid,0,0,W,H);if(useEd)applyBlur(og,0,0,W,H,t,true);if(n%15===0)drawFrame(vS0()+t)}else{drawFrame(vS0()+t);if(out!==cv)og.drawImage(cv,0,0,W,H)}
           const fr=new VideoFrame(out,{timestamp:Math.round((t-a)*1e6),duration:Math.round(1e6/30)});venc.encode(fr,{keyFrame:n%60===0});fr.close();n++;feedAudio(t);
           const p=(t-a)/(b-a);$('prog').firstElementChild.style.width=(p*100).toFixed(1)+'%';
           const el=(performance.now()-t0)/1000;$('xs').textContent='書き出し中… '+Math.floor(p*100)+'%（残り約'+fmtS(p>0.02?el/p*(1-p):0)+'）';
@@ -2535,11 +4112,11 @@ async function doExport(raw){
     if(cancelX){try{await venc.flush()}catch(e){}if(fileStream){try{await fileStream.abort()}catch(e){}}msg('書き出しを中止しました');return}
     feedAudio(b);await venc.flush();if(aenc)await aenc.flush();muxer.finalize();
     if(fileStream)await fileStream.close();
-    else{const u=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'})),x=document.createElement('a');x.href=u;x.download=name;x.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-    $('prog').firstElementChild.style.width='100%';$('xs').textContent='完了（'+n+'コマ、'+fmtS((performance.now()-t0)/1000)+'）';
-    if(!raw)msg('検証用動画を書き出しました');
+    else{const u=URL.createObjectURL(new Blob([target.buffer],{type:mime})),x=document.createElement('a');x.href=u;x.download=name;x.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    $('prog').firstElementChild.style.width='100%';$('xs').textContent='完了：'+FM.label+'、'+n+'コマ、'+fmtS((performance.now()-t0)/1000);
+    if(!raw)msg('検証用動画を書き出しました（'+FM.label+'）');
     else{msg('カットした動画を保存しました：'+name);
-      if(fh){const f=await fh.getFile();setTimeout(()=>{if(confirm('カットした動画（'+name+'）に切り替えて開きますか？\n（タイムラインの記録はそのまま使えます）'))openVideo(f)},50)}
+      if(fh){const f=await fh.getFile();setTimeout(()=>{if(confirm('カットした動画（'+name+'）に切り替えて開きますか？\n（タイムラインの記録はそのまま使えます'+(useEd?'。ピー・ぼかしは焼き込み済みなので、区間の設定は外れます':'')+'）'))openVideo(f)},50)}
       else msg('カットした動画を保存しました（ダウンロード）。使うときは「動画を開く」で開いてください')}
   }catch(e){console.error(e);$('xs').textContent='';msg('書き出しに失敗しました：'+(e&&e.message||e));if(fileStream){try{await fileStream.abort()}catch(x){}}}
   finally{exporting=false;vid.muted=false;vid.playbackRate=+$('rate').value;$('bX').disabled=$('bXr').disabled=false;$('bXc').disabled=true;setTimeout(()=>{$('prog').style.display='none'},3000);redraw()}
