@@ -64,7 +64,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r6</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r7</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -101,7 +101,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
   </details>
   <details class="box" id="ed2"><summary><b>音声のピー・映像のぼかし（隠したい部分の加工）</b></summary>
     <div class="row">区間　開始 <input id="ea" placeholder="0:00.0"> 〜 終了 <input id="eb" placeholder="0:00.0"> <button id="eA">今の位置を開始に</button><button id="eB">今の位置を終了に</button></div>
-    <div class="row"><button id="eBeep">🔊 この区間を「ピー」</button><button id="eMute">🔇 この区間を無音</button><button id="eBlur">▦ この区間にぼかし（範囲を描く）</button> 強さ <select id="eStr"><option value="0.02">弱</option><option value="0.035" selected>中</option><option value="0.05">強</option></select></div>
+    <div class="row"><button id="eBeep">🔊 この区間を「ピー」</button><button id="eMute">🔇 この区間を無音</button><button id="eBlur">▦ この区間にぼかし（範囲を描く）</button> 強さ <select id="eStr"><option value="0.02">弱</option><option value="0.035" selected>中</option><option value="0.05">強</option></select>　ピーの大きさ <select id="eVol"><option value="0.05">とても小さい</option><option value="0.1">小さい</option><option value="0.15" selected>ふつう</option><option value="0.3">大きい（前の大きさ）</option></select> <button id="eTest">試聴</button></div>
     <p class="hint">ぼかし：区間を決めて「ぼかし」を押し、上の映像の上でドラッグして隠す範囲を囲みます。動く人や物は、区間を短く分けて何回かに分けて設定してください。設定はグラフの「動画」の行に印で出て、事案データに保存されます。</p>
     <div id="edt"></div>
     <div class="row"><label class="hint"><input type="checkbox" id="eShow" checked> 再生中と書き出し（検証用動画・カット）に反映する</label></div>
@@ -3991,7 +3991,11 @@ function applyBlur(g,dx,dy,dw,dh,t,force){
 }
 function auAt(t){const v=S.vid;return v&&v.au?v.au.find(r=>t>=r.a&&t<r.b):null}
 // 再生中のピー・無音
-function beepOn(){try{if(!beepCtx)beepCtx=new AudioContext();if(beepOsc)return;const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=1000;g.gain.value=.15;o.connect(g).connect(beepCtx.destination);o.start();beepOsc=o}catch(e){}}
+const bVol=()=>+$('eVol').value||0.15;
+try{const v=localStorage.getItem('ems-review-beepvol');if(v&&[...$('eVol').options].some(o=>o.value===v))$('eVol').value=v}catch(e){}
+$('eVol').addEventListener('change',e=>{try{localStorage.setItem('ems-review-beepvol',e.target.value)}catch(x){}if(beepOsc){beepOff();beepOn()}});
+$('eTest').addEventListener('click',()=>{beepOn();setTimeout(()=>{if(!pvMuted||vid.paused)beepOff()},700)});
+function beepOn(){try{if(!beepCtx)beepCtx=new AudioContext();if(beepOsc)return;const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=1000;g.gain.value=bVol()/2;o.connect(g).connect(beepCtx.destination);o.start();beepOsc=o}catch(e){}}
 function beepOff(){if(beepOsc){try{beepOsc.stop()}catch(e){}beepOsc=null}}
 function previewAudio(){
   if(exporting)return;const r=vFile&&!vid.paused&&$('eShow').checked?auAt(vid.currentTime):null;
@@ -4064,7 +4068,7 @@ async function doExport(raw){
   let[a,b]=rangeVals();if(a==null)a=0;if(b==null)b=vid.duration;a=Math.max(0,a);b=Math.min(vid.duration,b);
   if(!(b-a>=1)){msg('書き出す範囲が正しくありません');return}
   const ev2=x=>Math.max(2,Math.round(x/2)*2),[W,H]=raw?[ev2(vid.videoWidth),ev2(vid.videoHeight)]:($('xq').value==='720'?[1280,720]:[1920,1080]);
-  const useEd=$('eShow').checked&&!!(S.vid&&((S.vid.au||[]).length||(S.vid.bl||[]).length));
+  const bv=bVol(),useEd=$('eShow').checked&&!!(S.vid&&((S.vid.au||[]).length||(S.vid.bl||[]).length));
   const FM=await chooseFormat(W,H,raw?(W*H>921600?4e6:2e6):0,$('xau').checked);if(!FM){msg('この環境では動画の書き出しができません');return}
   const vcfg=FM.v,ext='.'+FM.fmt,mime='video/'+FM.fmt;
   const name=(raw?cutName(a):'検証用_'+(S.date||'').replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'_'+clk(vS0()+a).replace(/:/g,'')+'.mp4').replace(/\.mp4$/,ext);
@@ -4093,7 +4097,7 @@ async function doExport(raw){
     const feedAudio=upto=>{if(!aenc)return;const sr=48000,ch=acfg.numberOfChannels,blk=4800;upto=Math.min(upto,b,abuf.duration);
       while(apos<upto-1e-6){const i0=Math.round(apos*sr),n=Math.min(blk,Math.round(upto*sr)-i0,abuf.length-i0);if(n<=0)break;
         const data=new Float32Array(n),nc=abuf.numberOfChannels;for(let c=0;c<nc;c++){const d=abuf.getChannelData(c);for(let k=0;k<n;k++)data[k]+=d[i0+k]/nc}
-        if(useEd)for(const r of (S.vid.au||[])){const k0=Math.max(0,Math.round(r.a*sr)-i0),k1=Math.min(n,Math.round(r.b*sr)-i0);for(let k=k0;k<k1;k++)data[k]=r.m==='beep'?.3*Math.sin(2*Math.PI*1000*(i0+k)/sr):0}
+        if(useEd)for(const r of (S.vid.au||[])){const k0=Math.max(0,Math.round(r.a*sr)-i0),k1=Math.min(n,Math.round(r.b*sr)-i0);for(let k=k0;k<k1;k++)data[k]=r.m==='beep'?bv*Math.sin(2*Math.PI*1000*(i0+k)/sr):0}
         const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round((i0/sr-a)*1e6),data});aenc.encode(ad);ad.close();apos=(i0+n)/sr}};
     const out=!raw&&W===1920?cv:Object.assign(document.createElement('canvas'),{width:W,height:H}),og=out.getContext('2d');
     // 開始位置へ
