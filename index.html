@@ -230,6 +230,30 @@ td.ctx{font-size:13px;line-height:1.3}
 .vori button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}.vori button:disabled{opacity:.45}
 #vcamname{font-size:12px;color:var(--sub);margin:2px 4px 0}
 .vbox .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:15px;text-align:center;padding:10px}
+#camui{display:none}
+body.camfull{overflow:hidden}
+body.camfull header,body.camfull .bar{display:none}
+body.camfull #vid{position:fixed;inset:0;max-width:none;margin:0;padding:0;background:#000;z-index:50}
+body.camfull #vid>*:not(#vbox){display:none!important}
+body.camfull #vbox,body.camfull #vbox.port{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;margin:0}
+body.camfull #camui{display:block}
+#camui button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#cbig{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:86px;height:86px;border-radius:50%;border:5px solid #fff;background:rgba(0,0,0,.3);padding:0;display:flex;align-items:center;justify-content:center}
+#cbig i{display:block;width:62px;height:62px;border-radius:50%;background:#e53935;transition:all .15s}
+#cbig.on i{width:34px;height:34px;border-radius:7px}
+#cbig.arm{border-color:#f5b400}
+#chint{position:absolute;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap}
+.ctop{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
+.ctop button{min-width:56px;min-height:44px;padding:0 12px;border:0;border-radius:22px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:15px}
+.ctop button:disabled{opacity:.35}
+#cammsg{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);max-width:86%;background:rgba(0,0,0,.7);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#cammsg.on{opacity:1}
+body.camfull #vbadge{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));font-size:16px;padding:4px 10px}
+@media (orientation:landscape){
+  #cbig{left:auto;bottom:auto;right:calc(22px + env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
+  #chint{left:auto;bottom:auto;right:calc(8px + env(safe-area-inset-right));top:calc(50% + 52px);transform:none;width:110px;text-align:center;white-space:normal}
+  body.camfull #vbox canvas{width:calc(100% - 130px)}
+}
 #vbadge{position:absolute;left:10px;top:10px;background:#d32f2f;color:#fff;font-weight:800;border-radius:6px;padding:2px 8px;display:none;font-variant-numeric:tabular-nums}
 .vbig{width:100%;min-height:64px;margin-top:8px;border:0;border-radius:12px;background:#d32f2f;color:#fff;font-size:20px;font-weight:800;touch-action:manipulation}
 .vbig.on{background:#111;border:3px solid #d32f2f}
@@ -242,7 +266,7 @@ td.ctx{font-size:13px;line-height:1.3}
 <main id="vid" role="tabpanel">
   <h2>録画（この端末のカメラとマイク）</h2>
   <div class="vori" role="group" aria-label="動画の向き"><button id="vo-land" data-o="land">横で撮る（16:9）</button><button id="vo-port" data-o="port">縦で撮る（9:16）</button></div>
-  <div class="vbox" id="vbox"><video id="vpv" muted playsinline autoplay></video><canvas id="vcv" width="1280" height="720"></canvas><div class="off" id="voff">「カメラを起動」を押すと映像が出ます</div><div id="vbadge"></div></div>
+  <div class="vbox" id="vbox"><video id="vpv" muted playsinline autoplay></video><canvas id="vcv" width="1280" height="720"></canvas><div id="camui"><div class="ctop"><button id="cori" aria-label="録画の向き">横向き</button><button id="cflip" aria-label="カメラ切替">⟳ 切替</button><button id="cclose" aria-label="閉じる">✕ 閉じる</button></div><button id="cbig" aria-label="録画"><i></i></button><div id="chint">タップで録画開始</div><div id="cammsg"></div></div><div class="off" id="voff">「カメラを起動」を押すと映像が出ます</div><div id="vbadge"></div></div>
   <p id="vcamname"></p>
   <div class="crow"><button id="vcam">カメラを起動</button><button id="vflip">前後カメラ切替</button></div>
   <button id="vrec" class="vbig">● 録画開始</button>
@@ -318,7 +342,7 @@ try{
 S.rows.forEach(r=>{if(r.n==='現場到着')r.n='救急隊現着';if(r.n==='接触')r.n='救急隊接触'});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()};
-const msg=t=>{$('msg').textContent=t};
+const msg=t=>{$('msg').textContent=t;const c=document.getElementById('cammsg');if(c&&document.body.classList.contains('camfull')){c.textContent=t;c.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>c.classList.remove('on'),3500)}};
 
 function parse(v){
   v=v.trim();if(!v)return '';
@@ -701,10 +725,14 @@ addEventListener('pagehide',()=>{if(vRec)recStop()});
 function vLive(){
   if(!vRec||!vCurRec)return;const d=(Date.now()-vCurRec.start)/1000;
   $('vbadge').textContent='● REC '+fmtS(d);
-  if(!$('vrec').classList.contains('arm'))$('vrec').textContent='録画中 '+fmtS(d)+'（'+mb(vCurRec.size)+'）停止は2回タップ';
+  if(!$('vrec').classList.contains('arm')){$('vrec').textContent='録画中 '+fmtS(d)+'（'+mb(vCurRec.size)+'）停止は2回タップ';$('chint').textContent='2回タップで停止'}
 }
 async function renderVid(){
   const b=$('vrec');b.classList.toggle('on',!!vRec);if(!vRec&&!b.classList.contains('arm'))b.textContent='● 録画開始';
+  document.body.classList.toggle('camfull',!!vStream&&document.body.dataset.v==='vid');
+  $('cbig').classList.toggle('on',!!vRec);if(!vRec&&!$('cbig').classList.contains('arm'))$('chint').textContent='タップで録画開始';
+  $('cclose').disabled=$('cflip').disabled=$('cori').disabled=!!vRec;$('cori').textContent=vOri==='port'?'縦向き':'横向き';
+  const cf=document.body.classList.contains('camfull');if(cf&&!renderVid.cf&&!vRec&&((innerHeight>innerWidth)!==(vOri==='port')))setTimeout(()=>msg('スマホの向きと録画の向き（'+(vOri==='port'?'縦':'横')+'）が違います。右上の「'+(vOri==='port'?'縦向き':'横向き')+'」で切り替えられます'),300);renderVid.cf=cf;
   $('vbadge').style.display=vRec?'block':'none';$('voff').style.display=vStream?'none':'flex';
   $('vcam').textContent=vStream?'カメラを止める':'カメラを起動';$('vcam').disabled=$('vflip').disabled=!!vRec;
   ['land','port'].forEach(o=>{const x=$('vo-'+o);x.setAttribute('aria-pressed',vOri===o);x.disabled=!!vRec});$('vbox').classList.toggle('port',vOri==='port');
@@ -720,12 +748,16 @@ async function vListRender(){
 }
 $('vcam').addEventListener('click',()=>{vStream?camOff():camOn()});
 $('vflip').addEventListener('click',flipCam);
-$('vrec').addEventListener('click',()=>{
-  const b=$('vrec');
+function recTap(){
+  const b=$('vrec'),c=$('cbig');
   if(!vRec){recStart();return}
-  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='もう一度タップで録画停止';clearTimeout(vArm);vArm=setTimeout(()=>{b.classList.remove('arm');vLive()},3000);return}
-  clearTimeout(vArm);b.classList.remove('arm');recStop('録画を停止しました。「保存・送る」で保存してください');
-});
+  if(!b.classList.contains('arm')){b.classList.add('arm');c.classList.add('arm');b.textContent='もう一度タップで録画停止';$('chint').textContent='もう一度タップで停止';clearTimeout(vArm);vArm=setTimeout(()=>{b.classList.remove('arm');c.classList.remove('arm');vLive()},3000);return}
+  clearTimeout(vArm);b.classList.remove('arm');c.classList.remove('arm');recStop('録画を停止しました');
+}
+$('vrec').addEventListener('click',recTap);$('cbig').addEventListener('click',recTap);
+$('cclose').addEventListener('click',()=>{if(!vRec)camOff()});
+$('cflip').addEventListener('click',flipCam);
+$('cori').addEventListener('click',()=>setOri(vOri==='land'?'port':'land'));
 $('vlist').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
   const r=(await recList()).find(x=>x.id===id);if(!r)return;
@@ -1004,7 +1036,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v17';
+const APP_VERSION='v18';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
