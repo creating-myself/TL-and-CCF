@@ -67,12 +67,13 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r9</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r10</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
   <button id="bCcf">CCFデータを開く</button>
   <button id="bSave">事案データを保存</button>
+  <button id="bNew">新しく始める</button>
   <button id="bUndo">元に戻す</button>
   <input type="file" id="fDir" webkitdirectory multiple hidden>
   <input type="file" id="fCase" accept=".json,.txt,application/json,text/plain" hidden>
@@ -3622,8 +3623,11 @@ function parse(v){
 function parseF(v){v=String(v).trim();const m=v.match(/^(\d{1,2})[:：](\d{1,2})[:：](\d{1,2}(?:\.\d+)?)$/);if(m){const h=+m[1],mi=+m[2],s=+m[3];if(h<24&&mi<60&&s<60)return h*3600+mi*60+s;return null}const p=parse(v);return p?sec(p):null}
 
 const KEY='ems-review-case-v1';
-let S={date:'',no:'',rows:[],seq:1,ccf:null,vid:null},hist=[];
+const blank=()=>({date:'',no:'',rows:[],seq:1,ccf:null,vid:null});
+let S=blank(),hist=[],restored=false;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.rows))S=o}catch(e){}
+const hasData=()=>!!(S.rows.length||(S.ccf&&S.ccf.ev&&S.ccf.ev.length)||(S.ccfPrev&&S.ccfPrev.ev&&S.ccfPrev.ev.length));
+restored=hasData()||!!S.vid;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>80)hist.shift()};
 
@@ -3855,7 +3859,7 @@ function loadCase(o){
      ccf:o.ccf&&Array.isArray(o.ccf.ev)?{ev:o.ccf.ev.map(x=>Array.isArray(x)?{t:+x[0],on:!!x[1]}:{t:+x.t,on:!!x.on}),end:o.ccf.end||null,off:o.ccf.off||0,src:o.ccf.src||''}:null,
      vid:o.vid&&o.vid.name?{name:o.vid.name,sod:+o.vid.sod,dur:+o.vid.dur||0,guess:!!o.vid.guess,au:Array.isArray(o.vid.au)?o.vid.au:[],bl:Array.isArray(o.vid.bl)?o.vid.bl:[]}:null,
      ccfPrev:o.ccfPrev&&Array.isArray(o.ccfPrev.ev)?{ev:o.ccfPrev.ev.map(x=>({t:+x[0],on:!!x[1]})),end:o.ccfPrev.end||null,off:o.ccfPrev.off||0,src:o.ccfPrev.src||''}:null};
-  S.seq=id;save();
+  S.seq=id;restored=false;save();
   if(vFile&&(!S.vid||S.vid.name!==vFile.name))attachVidMeta(vFile,vid.duration||0);
   $('xa').value='';render();msg('事案データを開きました'+(S.vid&&!vFile?'。続けて動画（'+S.vid.name+'）を開いてください':''));
 }
@@ -3876,9 +3880,11 @@ function attachVidMeta(f,d){
   S.vid={name:f.name,sod:((sod%86400)+86400)%86400,dur:d,guess};
   if(guess&&!S.rows.length&&!(S.ccf&&S.ccf.ev&&S.ccf.ev.length)&&confirm('この動画には撮影時刻の情報がありません。\n経過時間（動画の始まり＝0:00）で記録・編集しますか？\n\n［OK］経過時間で使う　［キャンセル］ファイルの日時から時刻を推定する')){S.elapsed=true;S.vid.sod=0;S.vid.guess=false;if(!S.date)S.date=new Date().getFullYear()+'-'+pad(new Date().getMonth()+1)+'-'+pad(new Date().getDate())}
 }
-function openVideo(f){
+function openVideo(f,keep){
   if(vURL)URL.revokeObjectURL(vURL);vFile=f;vURL=URL.createObjectURL(f);vid.src=vURL;vid.playbackRate=+$('rate').value;
-  vid.onloadedmetadata=async()=>{vid.onloadedmetadata=null;const d=await fixDur(vid);push();attachVidMeta(f,d);save();$('xa').value='';render();
+  vid.onloadedmetadata=async()=>{vid.onloadedmetadata=null;const d=await fixDur(vid);push();
+    if(!keep&&hasData()&&(S.vid?S.vid.name!==f.name:restored)&&confirm('前の事案の記録・CCFが残っています'+(S.vid?'（動画：'+S.vid.name+'）':'')+'。\n\n［OK］消して、この動画で新しく始める\n［キャンセル］残したまま、この動画と合わせる\n\n※消しても「元に戻す」で戻せます'))S=blank();
+    restored=false;attachVidMeta(f,d);save();$('xa').value='';render();
     msg(S.vid.guess?'ファイル名に時刻がないため、開始時刻をファイルの日時から推定しました。「時刻合わせ」で直してください':'動画を開きました')};
   vid.onerror=()=>{msg('この動画は再生できません。Chrome か Edge で開いてください。iPhoneの「高効率（HEVC）」で撮った動画は再生できないことがあります（iPhoneの設定→カメラ→フォーマット→「互換性優先」で撮影）');vFile=null};
 }
@@ -3889,7 +3895,7 @@ $('fVid').addEventListener('change',e=>{const f=e.target.files[0];e.target.value
 function openFiles(fs){
   const isV=f=>/^video\//.test(f.type)||/\.(mp4|webm|mov|m4v)$/i.test(f.name),isJ=f=>/\.(json|txt)$/i.test(f.name);
   const js=fs.filter(isJ).sort((a,b)=>(/事案/.test(b.name)?1:0)-(/事案/.test(a.name)?1:0)),vs=fs.filter(isV).sort((a,b)=>b.lastModified-a.lastModified);
-  (async()=>{for(const f of js)await openJson(f);if(vs.length)openVideo(vs[0]);if(vs.length>1)msg('動画が'+vs.length+'本あります。いちばん新しい「'+vs[0].name+'」を開きました。別の動画は「動画を開く」で選んでください')
+  (async()=>{for(const f of js)await openJson(f);if(vs.length)openVideo(vs[0],js.length>0);if(vs.length>1)msg('動画が'+vs.length+'本あります。いちばん新しい「'+vs[0].name+'」を開きました。別の動画は「動画を開く」で選んでください')
     if(!js.length&&!vs.length)msg('事案データや動画が見つかりませんでした')})();
 }
 $('bDir').addEventListener('click',()=>$('fDir').click());
@@ -4182,14 +4188,19 @@ async function doExport(raw){
     $('prog').firstElementChild.style.width='100%';$('xs').textContent='完了：'+FM.label+'、'+n+'コマ、'+fmtS((performance.now()-t0)/1000);
     if(!raw)msg('検証用動画を書き出しました（'+FM.label+'）');
     else{msg('カットした動画を保存しました：'+name);
-      if(fh){const f=await fh.getFile();setTimeout(()=>{if(confirm('カットした動画（'+name+'）に切り替えて開きますか？\n（タイムラインの記録はそのまま使えます'+(useEd?'。ピー・ぼかしは焼き込み済みなので、区間の設定は外れます':'')+'）'))openVideo(f)},50)}
+      if(fh){const f=await fh.getFile();setTimeout(()=>{if(confirm('カットした動画（'+name+'）に切り替えて開きますか？\n（タイムラインの記録はそのまま使えます'+(useEd?'。ピー・ぼかしは焼き込み済みなので、区間の設定は外れます':'')+'）'))openVideo(f,true)},50)}
       else msg('カットした動画を保存しました（ダウンロード）。使うときは「動画を開く」で開いてください')}
   }catch(e){console.error(e);$('xs').textContent='';msg('書き出しに失敗しました：'+(e&&e.message||e));if(fileStream){try{await fileStream.abort()}catch(x){}}}
   finally{exporting=false;vid.muted=false;vid.playbackRate=+$('rate').value;$('bX').disabled=$('bXr').disabled=false;$('bXc').disabled=true;setTimeout(()=>{$('prog').style.display='none'},3000);redraw()}
 }
 
+$('bNew').addEventListener('click',()=>{
+  if(!hasData()&&!S.vid){msg('消すデータはありません');return}
+  if(!confirm('表示している記録・CCF・時刻合わせ・ピー／ぼかしの設定をすべて消して、新しく始めますか？\n（開いている動画はそのまま使えます。「元に戻す」で戻せます）'))return;
+  push();S=blank();restored=false;if(vFile)attachVidMeta(vFile,vid.duration||0);save();$('xa').value='';render();msg('新しく始めました'+(vFile?'（動画はそのまま）':''));
+});
 render();
-if(S.vid)msg('前回の事案データを表示しています。動画（'+S.vid.name+'）を開くと再生できます');
+if(restored)msg('前回の事案データを表示しています'+(S.vid?'（動画：'+S.vid.name+'）':'')+'。別の事案を始めるときは「新しく始める」を押してください');
 }
 </script>
 </body>
