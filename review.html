@@ -56,6 +56,7 @@ details.box[open]>summary{margin-bottom:8px}
 #cT{min-width:280px;min-height:56px;font-size:18px;font-weight:800;color:#2e7d32;background:#fff;border:3px solid #2e7d32;border-radius:10px}
 #cT[data-st=on]{background:#2e7d32;color:#fff}#cT[data-st=off]{background:#ef8f00;border-color:#ef8f00;color:#fff}#cT[data-st=post]{background:#9e9e9e;border-color:#9e9e9e;color:#fff}
 .box button.arm{background:#f5b400;border-color:#f5b400;color:#000}
+#cList{max-height:240px;overflow:auto;margin:6px 0}#cList table{width:auto}#cList td,#cList th{padding:3px 12px 3px 6px}#cList tr.cur{background:#fff3c4}#cList tr.dup td{color:#999}#cList td button{padding:2px 8px}
 .evg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:8px 0}
 .evg button{min-height:40px;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;line-height:1.2;padding:2px 4px}
 kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:#fafafa;color:#333}
@@ -64,7 +65,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r7</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r8</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -94,10 +95,15 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
       <button id="fB">◀ 1コマ <kbd>,</kbd></button><button id="fF">1コマ ▶ <kbd>.</kbd></button>
     </div>
     <p class="hint" id="cInfo"></p>
+    <details id="cLw"><summary>CCFのタップ一覧（1つずつ直す）</summary>
+      <div class="row"><button id="cCut">今の位置より後のタップを全部消す</button><span class="hint">途中から取り直すときに使います</span></div>
+      <div id="cList"></div>
+      <p class="hint">「ここへ移す」：動画を正しい場面に合わせてから押すと、そのタップの時刻を今の場面に移します。「種類」を押すと 圧迫開始 ⇔ 中断 を入れ替えます。1つ消したり直したりしても、ほかのタップは変わりません。</p>
+    </details>
     <div class="row" id="prevRow" style="display:none"><span id="prevInfo"></span><button id="cSwap"></button></div>
     <div id="evg" class="evg"></div>
     <label class="hint"><input type="checkbox" id="repl" checked> 1回しかない項目（現着・接触など）は、押すと今の時刻に置き換える</label>
-    <p class="hint">ボタンを押すと、画面に出ている場面の時刻で記録されます（押した瞬間の時計ではありません）。<kbd>C</kbd> で圧迫の開始／中断を切り替え。0.5倍で再生するか、止めてコマ送りすると正確に取れます。戻って押した場合も時刻順に並べ直します。動画からCCFを取り始めると、それまでのCCF（現場の記録）は比較用に残ります。</p>
+    <p class="hint">ボタンを押すと、画面に出ている場面の時刻で記録されます（押した瞬間の時計ではありません）。<kbd>C</kbd> で圧迫の開始／中断を記録（その場面が圧迫中なら「中断」、中断中なら「開始」が入ります）。間違えたら <kbd>Backspace</kbd> か「CCFのタップ一覧」で直せます。0.5倍で再生するか、止めてコマ送りすると正確に取れます。戻って押した場合も時刻順に並べ直します。動画からCCFを取り始めると、それまでのCCF（現場の記録）は比較用に残ります。</p>
   </details>
   <details class="box" id="ed2"><summary><b>音声のピー・映像のぼかし（隠したい部分の加工）</b></summary>
     <div class="row">区間　開始 <input id="ea" placeholder="0:00.0"> 〜 終了 <input id="eb" placeholder="0:00.0"> <button id="eA">今の位置を開始に</button><button id="eB">今の位置を終了に</button></div>
@@ -3721,7 +3727,7 @@ function stateAt(s){
   let k='pre',since=0;
   if(s>=C.A&&s<=C.B){if(C.ex.some(([a,b])=>s>=a&&s<b))k='ex';else{const a=C.on.find(([a,b])=>s>=a&&s<b);if(a){k='on';since=a[0]}else{const b=C.off.find(([a,b])=>s>=a&&s<b);if(b){k='off';since=b[0]}else k='on'}}}
   else if(s>C.B)k='post';
-  if(k==='on'){const al=C.on.slice().sort((a,b)=>a[0]-b[0]);let st=since;for(let i=al.length-1;i>=0;i--){if(al[i][0]<=st&&al[i][1]>=st-1e-6)st=al[i][0]}since=st}
+  if(k==='on'||k==='off'){const al=(k==='on'?C.on:C.off).slice().sort((a,b)=>a[0]-b[0]);let st=since;for(let i=al.length-1;i>=0;i--){if(al[i][0]<=st&&al[i][1]>=st-1e-6)st=al[i][0]}since=st}
   return{k,since,cc,n,mx};
 }
 
@@ -3814,7 +3820,7 @@ function render(){
   $('coff').textContent=S.ccf?((S.ccf.off||0)>0?'+':'')+(S.ccf.off||0)+'秒':'—';
   $('syncinfo').textContent=(v?'動画：'+v.name+'（長さ '+fmtS(v.dur||0)+'）'+(vFile?'':'　※ 動画ファイルを開いてください')+(v.guess?'　※ 開始時刻は推定です':''):'動画は未設定です')+'。動画右下の時刻表示と、上の時刻が合っているか確認してください。';
   if(v&&vFile&&!$('xa').value)setRangeV(0,v.dur);
-  redraw();recPanel();edPanel();
+  redraw();recPanel();edPanel();ccfList();
 }
 const clkFsod=x=>{x=((x%86400)+86400)%86400;const i=Math.floor(x);return pad(Math.floor(i/3600))+':'+pad(Math.floor(i%3600/60))+':'+pad(i%60)+'.'+Math.floor((x-i)*10+1e-6)};
 function undo(){if(!hist.length){msg('戻せる操作はありません');return}S=JSON.parse(hist.pop());save();render();msg('1つ前に戻しました')}
@@ -3903,11 +3909,11 @@ function sToMs(s){
   return Math.round(mid+cl*1000);
 }
 function msToS(ms){const c=S.ccf,f=c.ev[0].t;return relN(sodMs(f))+(+c.off||0)+(ms-f)/1000}
-const normC=()=>{S.ccf.ev.sort((a,b)=>a.t-b.t);S.ccf.ev.forEach((e,i)=>e.on=i%2===0);if(S.ccf.end&&S.ccf.ev.length&&S.ccf.end<S.ccf.ev[S.ccf.ev.length-1].t)S.ccf.end=null};
+const normC=()=>{S.ccf.ev.sort((a,b)=>a.t-b.t);if(S.ccf.end&&S.ccf.ev.length&&S.ccf.end<S.ccf.ev[S.ccf.ev.length-1].t)S.ccf.end=null};
 function ccfModeState(s){
   const c=S.ccf;if(!c||!c.ev||!c.ev.length)return{k:'pre',n:0};
   const ts=c.ev.map(e=>msToS(e.t)),n=ts.filter(x=>x<=s+1e-3).length;
-  if(c.end&&s>=msToS(c.end)-1e-3)return{k:'post',n};if(!n)return{k:'pre',n};return{k:n%2?'on':'off',n,since:ts[n-1]};
+  if(c.end&&s>=msToS(c.end)-1e-3)return{k:'post',n};if(!n)return{k:'pre',n};return{k:c.ev[n-1].on?'on':'off',n,since:ts[n-1]};
 }
 function needDataTime(){if(M.empty&&!vFile){msg('先に事案データか動画を開いてください');return false}return true}
 function ccfTap(){
@@ -3917,8 +3923,10 @@ function ccfTap(){
     push();S.ccfPrev=S.ccf;S.ccf=null;
   }else push();
   if(!S.ccf)S.ccf={ev:[],end:null,off:0,src:'video'};
-  S.ccf.ev.push({t:sToMs(s),on:true});normC();save();render();
-  const st=ccfModeState(s+.01);msg((st.k==='on'?'圧迫開始 ':'中断 ')+clkF(s));
+  const st0=ccfModeState(s),on=st0.k!=='on';
+  if(st0.k==='post')S.ccf.end=null;
+  S.ccf.ev.push({t:sToMs(s),on});normC();save();render();
+  msg((on?'圧迫開始 ':'中断 ')+clkF(s));
 }
 function ccfEnd(){
   if(!S.ccf||!S.ccf.ev||!S.ccf.ev.length){msg('CCFの記録がありません');return}
@@ -3929,7 +3937,7 @@ function ccfDelPrev(){
   if(!S.ccf||!S.ccf.ev||!S.ccf.ev.length){msg('消せるタップがありません');return}
   const s=curTimeS();let i=-1;S.ccf.ev.forEach((e,k)=>{if(msToS(e.t)<=s+1e-3)i=k});
   if(i<0){msg('この場面より前にタップがありません');return}
-  push();const t=msToS(S.ccf.ev[i].t);S.ccf.ev.splice(i,1);if(!S.ccf.ev.length)S.ccf=null;else normC();save();render();msg(clkF(t)+' のタップを消しました（元に戻す可）');
+  push();const t=msToS(S.ccf.ev[i].t);S.ccf.ev.splice(i,1);if(!S.ccf.ev.length)S.ccf=null;else normC();save();render();msg(clkF(t)+' のタップを消しました（ほかのタップはそのまま・元に戻す可）');
 }
 function frameStep(d){if(!vFile)return;vid.pause();vid.currentTime=Math.max(0,Math.min(vid.duration||0,vid.currentTime+d/30))}
 function addEv(n){
@@ -3954,7 +3962,7 @@ $('ed2').addEventListener('toggle',()=>{recMode();if($('ed2').open)scrollTo({top
 $('rec2').addEventListener('toggle',()=>{recMode();if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
 document.addEventListener('click',e=>{const b=e.target.closest('#rec2 button,.ctrl button');if(b)setTimeout(()=>b.blur(),0)});
 function recPanel(){
-  if(!M)return;const s=curTimeS(),st=ccfModeState(s),b=$('cT');b.dataset.st=st.k;
+  if(!M)return;ccfListCur();const s=curTimeS(),st=ccfModeState(s),b=$('cT');b.dataset.st=st.k;
   b.innerHTML={pre:'CCF 測定開始',on:'圧迫中 → 中断',off:'中断中 → 再開',post:'測定終了後（押すと再開）'}[st.k]+' <kbd>C</kbd>';
   const C=!M.empty?M.C:null;
   $('cInfo').textContent=S.ccf&&S.ccf.ev&&S.ccf.ev.length?('CCFの記録：'+(S.ccf.src==='video'?'動画から取った記録':'現場の記録')+'　タップ '+S.ccf.ev.length+'回'+(S.ccf.end?'（測定終了あり）':'（測定終了なし）')+(C?'　CCF '+pct(C.ccf):'')):'CCFの記録はまだありません。';
@@ -3962,6 +3970,44 @@ function recPanel(){
   if(pr){const P=ccfOf(S.ccfPrev);$('prevInfo').textContent='比較：'+(S.ccfPrev.src==='video'?'動画から取った記録':'現場の記録')+' CCF '+pct(P&&P.ccf)+'（中断 '+(P?P.pauses.length:0)+'回、最長 '+(P?Math.round(P.maxP):0)+'秒）　⇔　いま表示中 CCF '+pct(C&&C.ccf);
     $('cSwap').textContent=S.ccfPrev.src==='video'?'動画から取った記録に切り替える':'現場の記録に戻す'}
 }
+function ccfList(){
+  const el=$('cList'),c=S.ccf;if(!el)return;
+  if(!c||!c.ev||!c.ev.length){el.innerHTML='<p class="hint">タップはまだありません</p>';return}
+  let prev=null;const R=c.ev.map((e,i)=>{const s=msToS(e.t),dup=prev!==null&&prev===e.on;prev=e.on;
+    return '<tr data-i="'+i+'" data-s="'+s+'"'+(dup?' class="dup" title="直前と同じ種類のため変化なし"':'')+'><td>'+(i+1)+'</td><td><button data-k="kind">'+(e.on?'▶ 圧迫開始':'■ 中断')+'</button></td><td>'+clkF(s)+(dup?'（変化なし）':'')+'</td><td><button data-k="go" title="少し前から再生">▶</button></td><td><button data-k="mv">ここへ移す</button></td><td><button data-k="del" title="削除">×</button></td></tr>'});
+  if(c.end){const s=msToS(c.end);R.push('<tr data-i="end" data-s="'+s+'"><td></td><td><b>測定終了</b></td><td>'+clkF(s)+'</td><td><button data-k="go">▶</button></td><td><button data-k="mv">ここへ移す</button></td><td><button data-k="del" title="削除">×</button></td></tr>')}
+  el.innerHTML='<table><thead><tr><th>No</th><th>種類</th><th>時刻</th><th></th><th></th><th></th></tr></thead><tbody>'+R.join('')+'</tbody></table>';
+  ccfListCur(true);
+}
+function ccfListCur(force){
+  const el=$('cList');if(!el||!$('cLw').open||!S.ccf||!S.ccf.ev)return;const s=curTimeS();let cur=null;
+  el.querySelectorAll('tr[data-s]').forEach(tr=>{if(+tr.dataset.s<=s+1e-3)cur=tr});
+  if(!force&&cur===ccfListCur.last)return;ccfListCur.last=cur;
+  el.querySelectorAll('tr.cur').forEach(tr=>tr.classList.remove('cur'));
+  if(cur){cur.classList.add('cur');const top=cur.offsetTop-el.clientHeight/2;if(cur.offsetTop<el.scrollTop+30||cur.offsetTop>el.scrollTop+el.clientHeight-30)el.scrollTop=Math.max(0,top)}
+}
+$('cLw').addEventListener('toggle',()=>{ccfList()});
+$('cList').addEventListener('click',e=>{
+  const b=e.target.closest('button'),tr=e.target.closest('tr');if(!b||!tr||!S.ccf)return;
+  const k=b.dataset.k,i=tr.dataset.i,c=S.ccf;
+  if(k==='go'){if(!vFile){seekS(+tr.dataset.s);return}seekS(+tr.dataset.s-3);vid.play().catch(()=>{});return}
+  if(!needDataTime())return;
+  if(i==='end'){
+    if(k==='del'){push();c.end=null;save();render();msg('測定終了を消しました（元に戻す可）')}
+    else if(k==='mv'){const t=sToMs(curTimeS());if(t<c.ev[c.ev.length-1].t){msg('測定終了は最後のタップより後の場面にしてください');return}push();c.end=t;save();render();msg('測定終了を '+clkF(curTimeS())+' に移しました')}
+    return}
+  const e0=c.ev[+i];if(!e0)return;
+  if(k==='kind'){push();e0.on=!e0.on;save();render();msg('No.'+(+i+1)+' を「'+(e0.on?'圧迫開始':'中断')+'」に変えました')}
+  else if(k==='del'){push();c.ev.splice(+i,1);if(!c.ev.length)S.ccf=null;else normC();save();render();msg('No.'+(+i+1)+' のタップを消しました（元に戻す可）')}
+  else if(k==='mv'){const s=curTimeS();push();e0.t=sToMs(s);normC();save();render();msg((e0.on?'圧迫開始':'中断')+' を '+clkF(s)+' に移しました')}
+});
+$('cCut').addEventListener('click',()=>{
+  const c=S.ccf;if(!c||!c.ev||!c.ev.length){msg('タップがありません');return}
+  const s=curTimeS(),n=c.ev.filter(e=>msToS(e.t)>s+1e-3).length,ce=c.end&&msToS(c.end)>s+1e-3;
+  if(!n&&!ce){msg('今の位置より後にタップはありません');return}
+  if(!confirm(clkF(s)+' より後のタップ '+n+' 個'+(ce?'と測定終了':'')+'を消します。よろしいですか？（元に戻すこともできます）'))return;
+  push();c.ev=c.ev.filter(e=>msToS(e.t)<=s+1e-3);if(ce)c.end=null;if(!c.ev.length)S.ccf=null;save();render();msg(n+' 個のタップを消しました。ここから取り直せます');
+});
 // 保存
 $('bSave').addEventListener('click',async()=>{
   const data=JSON.stringify({app:'ems-tl-case',v:1,appVersion:'review-1',exported:Date.now(),elapsed:!!S.elapsed,date:S.date,no:S.no,
