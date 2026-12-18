@@ -50,7 +50,9 @@ tr.p10 td{color:#d32f2f;font-weight:700}
 tr.jump{cursor:pointer}tr.jump:hover td{background:#f0f5ff}
 .hint{color:var(--sub);font-size:13px;margin:4px 0}
 #info{font-size:13px;color:var(--sub);margin:4px 2px}
-body.recmode #cv{max-height:46vh}
+body.recmode #cv{max-height:40vh}
+body.recmode #pin{position:sticky;top:var(--hh,60px);z-index:4;background:#f4f5f7;padding-top:4px;box-shadow:0 8px 8px -8px rgba(0,0,0,.35)}
+body.recmode .ctrl{margin:6px 0 4px}
 details.box>summary{cursor:pointer;font-size:15px;color:var(--main);list-style-position:inside}
 details.box[open]>summary{margin-bottom:8px}
 #cT{min-width:280px;min-height:56px;font-size:18px;font-weight:800;color:#2e7d32;background:#fff;border:3px solid #2e7d32;border-radius:10px}
@@ -65,7 +67,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 </head>
 <body>
 <header>
-  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r8</small></h1>
+  <h1>救急活動 振り返り（PC）<small style="font-size:12px;font-weight:400;opacity:.8;margin-left:8px">r9</small></h1>
   <button id="bDir" class="pri">フォルダを開く</button>
   <button id="bCase" class="pri">事案データを開く</button>
   <button id="bVid" class="pri">動画を開く</button>
@@ -78,6 +80,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
   <input type="file" id="fCcf" accept=".json,.txt,application/json,text/plain" hidden>
 </header>
 <div id="wrap">
+  <div id="pin">
   <div id="stage"><canvas id="cv" width="1920" height="1080"></canvas><video id="vsrc" playsinline preload="auto"></video></div>
   <div class="ctrl">
     <button id="bPlay">▶ 再生</button>
@@ -85,6 +88,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
     <input type="range" id="seek" min="0" max="1000" step="1" value="0">
     <span id="tl">--:--:--</span>
     <select id="rate"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
+  </div>
   </div>
   <p id="info">「フォルダを開く」で事案ごとのフォルダ（例：20261215_訓練-1）を選ぶと、事案データと動画をまとめて開きます。ファイルをこの画面にドラッグしても開けます。スペース：再生／停止、← →：1秒移動（Shiftで5秒）。グラフをクリックするとその時刻へ移動します。</p>
   <details class="box" id="rec2"><summary><b>動画を見ながら記録する（記録の取り直し・追加）</b>　<span class="hint">開いている間はキー操作が使えます</span></summary>
@@ -3958,6 +3962,7 @@ $('velap').addEventListener('change',e=>{
   else msg('時刻の表示に戻しました。「動画の開始時刻」を入力して合わせてください');
   save();render()});
 const recMode=()=>document.body.classList.toggle('recmode',$('rec2').open||$('ed2').open);
+const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setHH();addEventListener('resize',setHH);try{new ResizeObserver(setHH).observe(document.querySelector('header'))}catch(e){}
 $('ed2').addEventListener('toggle',()=>{recMode();if($('ed2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
 $('rec2').addEventListener('toggle',()=>{recMode();if($('rec2').open)scrollTo({top:$('stage').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,behavior:'smooth'})});
 document.addEventListener('click',e=>{const b=e.target.closest('#rec2 button,.ctrl button');if(b)setTimeout(()=>b.blur(),0)});
