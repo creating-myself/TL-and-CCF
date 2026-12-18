@@ -1,6 +1,6 @@
 // 救急活動タイムライン：オフライン用。
 // ファイルを更新したら VERSION の数字を上げてください（index.html の APP_VERSION も同じ値に）。
-const VERSION = 'v18';
+const VERSION = 'v19';
 const CACHE = 'ems-tl-' + VERSION;
 // 必須のファイル（1つでも取れなければ更新しない）と、なくても動くファイル（アイコン）
 const FILES = ['./', 'index.html', 'exceljs.min.js'];
